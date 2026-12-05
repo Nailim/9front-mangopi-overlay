@@ -111,24 +111,15 @@ suartputc(Uart *uart, int ch)
 }
 
 /*
- * Drain all staged output synchronously - TODO update when intrenable() is available.
- * With no interrupts we must finish here or output stalls after one FIFO.
+ * Drain all staged output synchronously - there is no TX interrupt handler
  */
 static void
 suartkick(Uart *uart)
 {
-	Ctlr *ct;
-    int ch;
-
-	ct = uart->regs;
-	USED(ct);
 	for(;;){
 		if(uart->op >= uart->oe && uartstageoutput(uart) == 0)
 			break;
-		ch = *uart->op++;
-		if(ch == '\n')		/* do on output what kbfd doesn't - no need to configure per terminal */
-			suartputc(uart, '\r');
-		suartputc(uart, ch);
+		suartputc(uart, *uart->op++);
 	}
 }
 
