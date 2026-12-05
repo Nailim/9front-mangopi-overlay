@@ -7,22 +7,32 @@
 
 
 
+typedef struct Mode Mode;
+struct Mode {
+	char	*name;
+	int	vic;			/* CEA-861 video code, for the AVI infoframe */
+	int	clk;			/* pixel clock, kHz */
+	int	ha, hfp, hsw, hbp;
+	int	va, vfp, vsw, vbp;
+	int	tcondiv;		/* TCON TV clock = PLL_VIDEO0 1x (297 MHz) / tcondiv */
+};
+
+/* all hsync+ vsync+, progressive */
+static Mode modes[] = {
+	{"1280x720p60", 4, 74250,  1280, 110, 40, 220,  720, 5, 5, 20,  4},
+	{"1920x1080p60", 16, 148500, 1920,  88, 44, 148,  1080, 4, 5, 36,  2},
+};
+
+static Mode *mode;
+
+#define Hactive	(mode->ha)
+#define Vactive	(mode->va)
+#define Htotal	(mode->ha+mode->hfp+mode->hsw+mode->hbp)
+#define Vtotal	(mode->va+mode->vfp+mode->vsw+mode->vbp)
+#define Outsize	((mode->va-1)<<16 | (mode->ha-1))	/* mixer: height high */
+#define Tconsize	((mode->ha-1)<<16 | (mode->va-1))	/* TCON: width high */
+
 enum {
-	/* 1280x720@60, 74.25 MHz, hsync+ vsync+ (CEA VIC 4) */
-	Hactive	= 1280,
-	Hfp	= 110,
-	Hsw	= 40,
-	Hbp	= 220,
-	Vactive	= 720,
-	Vfp	= 5,
-	Vsw	= 5,
-	Vbp	= 20,
-	Htotal	= Hactive+Hfp+Hsw+Hbp,				/* 1650 */
-	Vtotal	= Vactive+Vfp+Vsw+Vbp,				/* 750 */
-	Outsize	= (Vactive-1)<<16 | (Hactive-1),	/* mixer: height high */
-	Tconsize = (Hactive-1)<<16 | (Vactive-1),	/* TCON: width high */
-
-
 	Black	= 0xff000000,			/* opaque, XRGB8888 */
 };
 
@@ -88,8 +98,74 @@ enum {
 	TvDatatri1	= 0x33c,
 
 	TconEn		= 1<<31,
-	TvDelay		= (Vtotal-Vactive-2)<<4,	/* start delay, 28 here, max 30 */
 };
+
+enum {
+	IhI2cmStat0	= 0x0105,	/* bit1 done, bit0 error; write 1 to clear */
+	I2cmSlave	= 0x7e00,
+	I2cmAddress	= 0x7e01,
+	I2cmDatai	= 0x7e03,
+	I2cmOperation	= 0x7e04,
+	I2cmInt		= 0x7e05,
+	I2cmCtlint	= 0x7e06,
+	I2cmDiv		= 0x7e07,
+	I2cmSoftrstz	= 0x7e09,
+
+	I2cmDone	= 1<<1,
+	I2cmError	= 1<<0,
+	I2cmRead	= 0x01,
+	EdidAddr	= 0x50,		/* DDC EEPROM */
+};
+
+
+enum {
+	PhyStat0	= 0x3004,
+	PhyHpd		= 1<<1,
+};
+
+
+
+typedef struct Hw Hw;
+struct Hw {
+	ushort	off;
+	uchar	v;
+};
+
+/* interrupt mutes and masks: polling only */
+static Hw hmute[] = {
+	{0x0180, 0xff}, {0x0181, 0xff}, {0x0182, 0x03}, {0x0183, 0x0f},
+	{0x0184, 0x02}, {0x0185, 0x03}, {0x0186, 0x7f}, {0x0187, 0xff},
+	{0x0188, 0x03},
+	{0x0807, 0xff},					/* VP_MASK */
+	{0x10d2, 0xff}, {0x10d6, 0xff}, {0x10da, 0x13},	/* FC_MASK0..2 */
+	{0x3006, 0x01},					/* PHY_MASK0 */
+	{0x3102, 0x0c},					/* AUD_INT */
+};
+
+/* dw_hdmi_enable_video_path, first half: control periods and preambles */
+static Hw hpath[] = {
+	{0x1011, 0x0c}, {0x1012, 0x20}, {0x1013, 0x01},
+	{0x1014, 0x0b}, {0x1015, 0x16}, {0x1016, 0x21},
+};
+
+/* AVI infoframe (RGB, 16:9, VIC 4), packet scheduling, packetizer, TX input */
+static Hw hinfo[] = {
+	{0x1019, 0x60}, {0x101a, 0x28}, {0x101b, 0x04},
+	{0x102a, 0x1b},				    /* VSDSIZE */
+	{0x1073, 0x0f}, {0x1074, 0x03},	/* CTRLQHIGH/LOW */
+	{0x10b7, 0x7b},				    /* DATAUTO3 */
+	{0x10e0, 0x10},				    /* PRCONF */
+	{0x1103, 0x10},				    /* GMD_CONF */
+	{0x10e3, 0x1f},				    /* PACKET_TX_EN */
+	{0x0801, 0x40}, {0x0802, 0x27}, {0x0804, 0x47},	/* video packetizer */
+	{0x4101, 0x01},				    /* CSC scale */
+	{0x4102, 0x1b}, {0x4103, 0x7c}, {0x4109, 0x20},	/* limited range RGB: */
+	{0x410c, 0x1b}, {0x410d, 0x7c}, {0x4111, 0x20},	/* diag 0x1b7c, off 0x20 */
+	{0x4116, 0x1b}, {0x4117, 0x7c}, {0x4119, 0x20},
+	{0x411a, 0xff}, {0x411b, 0xff},
+	{0x0200, 0x01}, {0x0201, 0x07},	/* TX_INVID0: RGB888, stuffing */
+};
+
 
 static int hdmiup;
 
@@ -97,6 +173,18 @@ static void
 wr(ulong *b, ulong off, ulong v)
 {
 	b[off/4] = v;
+}
+
+/* TCON start delay: vertical blanking - 2, the field holds at most 30 */
+static ulong
+tvdelay(void)
+{
+	int d;
+
+	d = Vtotal - mode->va - 2;
+	if(d > 30)
+		d = 30;
+	return d<<4;
 }
 
 static int
@@ -129,7 +217,7 @@ clockinit(void)
 	ccu[DeClk]     = 0x81000003;	/* gate, PLL_VIDEO0 4x, /4 = 297 MHz */
 	ccu[DeBus]     = 0x00010001;	/* gate + reset released */
 	ccu[DpssBus]   = 0x00010001;
-	ccu[TconTvClk] = 0x80000003;	/* gate, PLL_VIDEO0 1x, /4 = 74.25 MHz */
+	ccu[TconTvClk] = 0x80000000 | (mode->tcondiv-1);	/* gate, PLL_VIDEO0 1x, /4 = 74.25 MHz */
 	ccu[TconTvBus] = 0x00010001;
 
 	/* DE clock block: mixer0 sclk gate, hclk gate, ahb reset */
@@ -182,20 +270,20 @@ tconinit(void)
 	wr(tv, TvInt1, 0);
 	wr(tv, TvIotri, ~0);
 	wr(tv, 0xf4, ~0);					/* second tri-state word, as in the capture */
-	wr(tv, TvCtl, TvDelay);
+	wr(tv, TvCtl, tvdelay());
 	wr(tv, TvBasic0,   Tconsize);		/* BASIC0..2: source, layer, output size */
 	wr(tv, TvBasic0+4, Tconsize);
 	wr(tv, TvBasic0+8, Tconsize);
-	wr(tv, TvBasic3, (Htotal-1)<<16 | (Hsw+Hbp-1));
-	wr(tv, TvBasic4, (Vtotal*2)<<16 | (Vsw+Vbp-1));
-	wr(tv, TvBasic5, (Hsw-1)<<16 | (Vsw-1));
+	wr(tv, TvBasic3, (Htotal-1)<<16 | (mode->hsw+mode->hbp-1));
+	wr(tv, TvBasic4, (Vtotal*2)<<16 | (mode->vsw+mode->vbp-1));
+	wr(tv, TvBasic5, (mode->hsw-1)<<16 | (mode->vsw-1));
 	wr(tv, TvPol, 0x03000000);			/* hsync+ vsync+ */
 	wr(tv, TvDatatri0, 0);				/* enable R/Cb and G/Y data outputs */
 	wr(tv, TvDatatri1, 0);				/* enable B/Cr data output */
 
 	wr(tv, TvGctl, 1);					/* IOMAP: TCON1 */
 	wr(tv, TvGctl, TconEn|1);
-	wr(tv, TvCtl, TconEn|TvDelay);		/* channel 1 enable */
+	wr(tv, TvCtl, TconEn|tvdelay());		/* channel 1 enable */
 }
 
 enum {
@@ -352,12 +440,6 @@ phyinit(ulong *p)
 	return 0;
 }
 
-typedef struct Hw Hw;
-struct Hw {
-	ushort	off;
-	uchar	v;
-};
-
 static uchar *hcore;
 
 static void
@@ -381,10 +463,10 @@ fcinit(void)
 	cw2(0x1003, Htotal-Hactive);	/* HBLANK */
 	cw2(0x1005, Vactive);
 	cw(0x1007, Vtotal-Vactive);	/* VBLANK */
-	cw2(0x1008, Hfp);		/* HSYNC delay */
-	cw2(0x100a, Hsw);		/* HSYNC width */
-	cw(0x100c, Vfp);		/* VSYNC delay */
-	cw(0x100d, Vsw);		/* VSYNC width */
+	cw2(0x1008, mode->hfp);		/* HSYNC delay */
+	cw2(0x100a, mode->hsw);		/* HSYNC width */
+	cw(0x100c, mode->vfp);		/* VSYNC delay */
+	cw(0x100d, mode->vsw);		/* VSYNC width */
 }
 
 static void
@@ -396,41 +478,125 @@ cwtab(Hw *t, int n)
 		hcore[t[i].off] = t[i].v;
 }
 
-/* interrupt mutes and masks: polling only */
-static Hw hmute[] = {
-	{0x0180, 0xff}, {0x0181, 0xff}, {0x0182, 0x03}, {0x0183, 0x0f},
-	{0x0184, 0x02}, {0x0185, 0x03}, {0x0186, 0x7f}, {0x0187, 0xff},
-	{0x0188, 0x03},
-	{0x0807, 0xff},					/* VP_MASK */
-	{0x10d2, 0xff}, {0x10d6, 0xff}, {0x10da, 0x13},	/* FC_MASK0..2 */
-	{0x3006, 0x01},					/* PHY_MASK0 */
-	{0x3102, 0x0c},					/* AUD_INT */
-};
 
-/* dw_hdmi_enable_video_path, first half: control periods and preambles */
-static Hw hpath[] = {
-	{0x1011, 0x0c}, {0x1012, 0x20}, {0x1013, 0x01},
-	{0x1014, 0x0b}, {0x1015, 0x16}, {0x1016, 0x21},
-};
+static int hpdlast;
 
-/* AVI infoframe (RGB, 16:9, VIC 4), packet scheduling, packetizer, TX input */
-static Hw hinfo[] = {
-	{0x1019, 0x60}, {0x101a, 0x28}, {0x101b, 0x04}, {0x101c, 0x04},
-	{0x102a, 0x1b},				    /* VSDSIZE */
-	{0x1073, 0x0f}, {0x1074, 0x03},	/* CTRLQHIGH/LOW */
-	{0x10b7, 0x7b},				    /* DATAUTO3 */
-	{0x10e0, 0x10},				    /* PRCONF */
-	{0x1103, 0x10},				    /* GMD_CONF */
-	{0x10e3, 0x1f},				    /* PACKET_TX_EN */
-	{0x0801, 0x40}, {0x0802, 0x27}, {0x0804, 0x47},	/* video packetizer */
-	{0x4101, 0x01},				    /* CSC scale */
-	{0x4102, 0x1b}, {0x4103, 0x7c}, {0x4109, 0x20},	/* limited range RGB: */
-	{0x410c, 0x1b}, {0x410d, 0x7c}, {0x4111, 0x20},	/* diag 0x1b7c, off 0x20 */
-	{0x4116, 0x1b}, {0x4117, 0x7c}, {0x4119, 0x20},
-	{0x411a, 0xff}, {0x411b, 0xff},
-	{0x0200, 0x01}, {0x0201, 0x07},	/* TX_INVID0: RGB888, stuffing */
-};
+/* clock tick: report hot-plug changes (observation only for now) */
+static void
+hpdcheck(void)
+{
+	int hpd;
 
+	if(!hdmiup)
+		return;
+	hpd = (hcore[PhyStat0] & PhyHpd) != 0;
+	if(hpd != hpdlast){
+		hpdlast = hpd;
+		// iprint("hdmi: hpd %s\n", hpd ? "plugged" : "unplugged");
+	}
+}
+
+static void
+ddcinit(void)
+{
+	cw(I2cmSoftrstz, 0);			/* soft reset */
+	cw(I2cmDiv, 0);				/* standard mode, 100 kHz */
+	cw(I2cmInt, 0x08);			/* done polarity */
+	cw(I2cmCtlint, 0x88);			/* nack + arbitration polarity */
+	cw(IhI2cmStat0, I2cmDone|I2cmError);	/* clear stale status */
+}
+
+/* just enough for DDC: core clocks, mutes, the PHY's DDC pins */
+static void
+ddcearly(void)
+{
+	long *ccu;
+	ulong *phy;
+
+	ccu = KADDR(PHYSCCU);
+	ccu[HdmiClk] = 0x80000000;
+	ccu[HdmiBus] = 0x00030001;
+	microdelay(100);
+	hcore = KADDR(PHYSHDMI);
+	cwtab(hmute, nelem(hmute));
+	phy = KADDR(PHYSHDMIPHY);
+	fld(phy, PhyCtl0, 0, 0, 1);	/* sda_en */
+	fld(phy, PhyCtl0, 1, 1, 1);	/* scl_en */
+	ddcinit();
+}
+
+static int
+ddcread(int addr, uchar *buf, int n)
+{
+	int i, t, s;
+
+	cw(I2cmSlave, EdidAddr);
+	for(i = 0; i < n; i++){
+		cw(I2cmAddress, addr+i);
+		cw(I2cmOperation, I2cmRead);
+		for(t = 0; t < 1000; t++){		/* ~10 ms per byte */
+			s = hcore[IhI2cmStat0];
+			if(s & (I2cmDone|I2cmError))
+				break;
+			microdelay(10);
+		}
+		cw(IhI2cmStat0, I2cmDone|I2cmError);
+		if(t == 1000 || (s & I2cmError))
+			return -1;
+		buf[i] = hcore[I2cmDatai];
+	}
+	return 0;
+}
+
+
+static Mode*
+findmode(int ha, int va, int clk)
+{
+	Mode *m;
+
+	for(m = modes; m < modes+nelem(modes); m++)
+		if(m->ha == ha && m->va == va && m->clk == clk)
+			return m;
+	return nil;
+}
+
+static uchar edid[128];
+
+static Mode*
+edidprobe(void)
+{
+	Mode *m;
+
+	static uchar hdr[8] = {0x00,0xff,0xff,0xff,0xff,0xff,0xff,0x00};
+	uchar *d, sum;
+	int i, clk, ha, hb, va, vb;
+
+	if(ddcread(0, edid, sizeof edid) < 0){
+		print("hdmi: edid read failed\n");
+		return nil;
+	}
+	sum = 0;
+	for(i = 0; i < 128; i++)
+		sum += edid[i];
+	if(memcmp(edid, hdr, 8) != 0 || sum != 0){
+		print("hdmi: edid bad header/checksum (sum %#ux)\n", sum);
+		return nil;
+	}
+	d = edid + 54;
+	clk = (d[0] | d[1]<<8) * 10;		/* kHz */
+	ha = d[2] | (d[4]&0xf0)<<4;
+	hb = d[3] | (d[4]&0x0f)<<8;
+	va = d[5] | (d[7]&0xf0)<<4;
+	vb = d[6] | (d[7]&0x0f)<<8;
+	
+	print("hdmi: edid %dx%d %d kHz%s\n", ha, va, clk,
+		(d[17]&0x80) ? " interlaced" : "");
+
+	if((m = findmode(ha, va, clk)) == nil)
+		print("hdmi: edid mode not in table\n");
+
+	return m;
+}
 
 
 static int
@@ -449,9 +615,11 @@ coreinit(ulong *phy)
 	cw(0x4001, 0x6c);		/* csc clock on (0x20 cec stays off) */
 	cw(0x4004, 0x01);		/* MC_FLOWCTRL: csc in path */
 	cwtab(hinfo, nelem(hinfo));
+	cw(0x101c, mode->vic);		/* FC_AVIVID */
 	/* overflow workaround: tmds reset, then one FC write */
 	cw(0x4002, 0xdf);		/* MC_SWRSTZ: observed value */
 	cw(0x1000, 0x78);
+
 	return 0;
 }
 
@@ -495,7 +663,7 @@ blankscreen(int blank)
 	if(!hdmiup)
 		return;
 	tv = KADDR(PHYSTCONTV0);
-	wr(tv, TvCtl, blank ? TvDelay : TconEn|TvDelay);
+	wr(tv, TvCtl, blank ? tvdelay() : TconEn|tvdelay());
 }
 
 
@@ -503,6 +671,28 @@ void
 hdmiinit(void)
 {
 	void *fb;
+	Mode *m;
+	char *s;
+
+	mode = &modes[0];			/* default: 720p60 */
+
+	ddcearly();
+	
+	if((m = edidprobe()) != nil)
+		mode = m;
+	
+	if((s = getconf("vgasize")) != nil){
+		char *f[3];
+		int w, h;
+
+		if(getfields(s, f, nelem(f), 0, "x") >= 2){
+			w = atoi(f[0]);
+			h = atoi(f[1]);
+			for(m = modes; m < modes+nelem(modes); m++)
+				if(m->ha == w && m->va == h)
+					mode = m;
+		}
+	}
 
 	if(clockinit() < 0)
 		return;
@@ -520,6 +710,11 @@ hdmiinit(void)
 
 	mixerlayer(fb);
 	hdmiup = 1;
+
+	hpdlast = (hcore[PhyStat0] & PhyHpd) != 0;
+	print("hdmi: %s, hpd %s\n", mode->name, hpdlast ? "plugged" : "unplugged");
+	addclock0link(hpdcheck, 500);
+
 }
 
 /*
