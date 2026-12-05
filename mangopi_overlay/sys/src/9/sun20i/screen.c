@@ -238,8 +238,8 @@ screenwin(void)
 	Point p, q;
 	Rectangle r;
 
-	back = memblack;
-	conscol = memwhite;
+	back = memwhite;
+	conscol = memblack;
 
 	orange = allocmemimage(Rect(0, 0, 1, 1), RGB16);
 	orange->flags |= Frepl;
@@ -251,9 +251,9 @@ screenwin(void)
 	h = memdefont->height;
 
 	r = gscreen->r;
-	memimagedraw(gscreen, r, memwhite, ZP, memopaque, ZP, S);
+	memimagedraw(gscreen, r, memblack, ZP, memopaque, ZP, S);
 	window = insetrect(r, 4);
-	memimagedraw(gscreen, window, memblack, ZP, memopaque, ZP, S);
+	memimagedraw(gscreen, window, memwhite, ZP, memopaque, ZP, S);
 
 	memimagedraw(gscreen, Rect(window.min.x, window.min.y,
 		window.max.x, window.min.y + h + 5 + 6), orange, ZP, nil, ZP, S);
