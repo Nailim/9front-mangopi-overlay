@@ -492,7 +492,6 @@ hpdcheck(void)
 	hpd = (hcore[PhyStat0] & PhyHpd) != 0;
 	if(hpd != hpdlast){
 		hpdlast = hpd;
-		// iprint("hdmi: hpd %s\n", hpd ? "plugged" : "unplugged");
 	}
 }
 

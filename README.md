@@ -24,7 +24,7 @@ To keep things managable a few phases are planned:
 	* phase ~~9a: boot flow and init~~
 	* phase ~~9b: headless network, time, cpu server~~
 	* phase ~~9c: integrate reset command~~
-	* phase 9d: display (hdmi)
+	* phase ~~9d: display (hdmi)~~
 	* phase 9e: keyboard and mouse
 	* phase 9f: sound output (hdmi)
 	* phase 9g: peripheral drivers (GPIO, I2C, ...)

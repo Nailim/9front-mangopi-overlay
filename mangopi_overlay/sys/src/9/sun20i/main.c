@@ -82,7 +82,6 @@ confinit(void)
 	int i;
 
 	memsize = dramsize();
-	print("dram: %lludMB\n", (uvlong)memsize/(1024*1024));
 
 	conf.nmach = 1;
 
@@ -123,9 +122,7 @@ init0(void)
 {
 	char buf[2*KNAMELEN], **sp;
 
-	uart_puts("init0: entered\n");
 	chandevinit();
-	uart_puts("init0: chandevinit done\n");
 
 	if(!waserror()){
 		snprint(buf, sizeof buf, "riscv64 %s", conffile);
@@ -139,7 +136,6 @@ init0(void)
 		poperror();
 	}
 	kproc("alarm", alarmkproc, 0);
-	uart_puts("init0: alarm kproc started\n");
 
 	/*
 	 * initcode's stack. 0(SP) is the callee's saved-LINK slot and
@@ -154,23 +150,7 @@ init0(void)
 	sp[4] = nil;			/* argv terminator */
 	strcpy((char*)&sp[5], "boot");
 
-	uart_puts("init0: touser sp=");
-	uart_puthex64((uintptr)sp);
-	uart_puts("\n");
 	splhi();
-
-	{
-		ulong *t;
-		int i;
-
-		t = (ulong*)UTZERO;		/* SUM is set; the read faults the page in */
-		uart_puts("code");
-		for(i = 8; i < 14; i++){	/* t[8] is offset 32 = UENTRY */
-			uart_puts(" ");
-			uart_puthex64(t[i]);
-		}
-		uart_puts("\n");
-	}
 
 	touser((uintptr)sp);
 }
@@ -194,40 +174,11 @@ init0(void)
 // }
 
 
-static void
-smhcprobe(void)
-{
-	ulong *r;
-
-	print("ccu: peri1x %lud Hz\n", peri1xfreq());
-
-	mmc0enable();			/* deassert reset, AHB clock on */
-	r = KADDR(PHYSMMC0);
-	r[0x00/4] = 0x7;		/* gctrl: soft|fifo|dma reset */
-	coherence();
-	delay(1);
-	mmc0clock(400000);		/* identification speed */
-
-	print("smhc: gctrl %#.8lux clkcr %#.8lux status %#.8lux rint %#.8lux\n",
-		r[0x00/4], r[0x04/4], r[0x3c/4], r[0x38/4]);
-}
-
-
 void main(void)
 {
 	active.machs[m->machno] = 1;
 
 	uartconsinit();
-
-	uart_puts("9sun20i: Plan9 riscv64 D1 kernel skeleton starting (soft)\n");
-
-	uart_puts("main at ");
-	uart_puthex64((unsigned long long)main);
-	uart_puts("\n");
-
-	uart_puts("m->machno = ");
-	uart_puthex64((unsigned long long)m->machno);
-	uart_puts("\n");
 
 	bootargsinit();
 
@@ -248,8 +199,6 @@ void main(void)
 
 	printinit();
 
-	smhcprobe();	// temporary printout
-
 	hdmiinit();
 
 	quotefmtinstall();
@@ -266,8 +215,6 @@ void main(void)
 	userinit();
 
 	print("cpu: %llud Hz (%d MHz)\n", m->cyclefreq, m->cpumhz);
-	print("CCU PLL_CPU   (+0x000): %#.8lux\n", *(ulong*)KADDR(0x02001000));
-	print("CCU CLK_RISCV (+0xd00): %#.8lux\n", *(ulong*)KADDR(0x02001d00));
 
 	// kproc("ps", pstask, nil);
 	schedinit();		/* never returns */
