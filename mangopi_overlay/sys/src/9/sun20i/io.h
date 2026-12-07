@@ -66,3 +66,7 @@
 #define	PHYSTCONTV0 0x05470000
 #define	PHYSHDMI    0x05500000
 #define PHYSHDMIPHY	0x05510000
+
+/* Audio ... */
+#define PHYSI2S0	0x02032000	/* I2S1, I2S2 follow at +0x1000 */
+#define	I2S2IRQ		44

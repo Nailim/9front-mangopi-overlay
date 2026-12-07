@@ -171,7 +171,10 @@ void    wdogoff(void);
 void    wdogstart(void);
 
 /* hdmi.c */
+void    hdmiaudio(int);
 void    hdmiinit(void);
 void	hdmishutdown(void);
 
 void*	screeninit(int, int, int);	/* screen.c */
+
+void hdmiaudiostop(void);

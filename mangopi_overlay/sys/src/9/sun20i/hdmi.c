@@ -283,7 +283,7 @@ tconinit(void)
 
 	wr(tv, TvGctl, 1);					/* IOMAP: TCON1 */
 	wr(tv, TvGctl, TconEn|1);
-	wr(tv, TvCtl, TconEn|tvdelay());		/* channel 1 enable */
+	wr(tv, TvCtl, TconEn|tvdelay());	/* channel 1 enable */
 }
 
 enum {
@@ -361,7 +361,7 @@ phyinit(ulong *p)
 	p[PhyRext/4] |= 1<<31;
 	p[PhyRext/4] = p[PhyRext/4] & 0xffff | 0x80c00000;
 
-	fld(p, PhyCtl5, 19, 16, 0xf);		/* p1opt: all channels */
+	fld(p, PhyCtl5, 19, 16, 0xf);	/* p1opt: all channels */
 
 	/* reset everything off */
 	phyoff(p);
@@ -458,9 +458,9 @@ cw2(ulong off, int v)		/* 16-bit field, low byte first */
 static void
 fcinit(void)
 {
-	cw(0x1000, 0x78);		/* INVIDCONF: hsync+ vsync+, DE high, HDMI mode */
+	cw(0x1000, 0x78);			/* INVIDCONF: hsync+ vsync+, DE high, HDMI mode */
 	cw2(0x1001, Hactive);
-	cw2(0x1003, Htotal-Hactive);	/* HBLANK */
+	cw2(0x1003, Htotal-Hactive);/* HBLANK */
 	cw2(0x1005, Vactive);
 	cw(0x1007, Vtotal-Vactive);	/* VBLANK */
 	cw2(0x1008, mode->hfp);		/* HSYNC delay */
@@ -498,10 +498,10 @@ hpdcheck(void)
 static void
 ddcinit(void)
 {
-	cw(I2cmSoftrstz, 0);			/* soft reset */
+	cw(I2cmSoftrstz, 0);		/* soft reset */
 	cw(I2cmDiv, 0);				/* standard mode, 100 kHz */
 	cw(I2cmInt, 0x08);			/* done polarity */
-	cw(I2cmCtlint, 0x88);			/* nack + arbitration polarity */
+	cw(I2cmCtlint, 0x88);		/* nack + arbitration polarity */
 	cw(IhI2cmStat0, I2cmDone|I2cmError);	/* clear stale status */
 }
 
@@ -604,8 +604,8 @@ coreinit(ulong *phy)
 	hcore = KADDR(PHYSHDMI);
 
 	cwtab(hmute, nelem(hmute));
-	fcinit();			/* Linux order: frame composer, ... */
-	if(phyinit(phy) < 0)		/* ... the PHY (it prints why), ... */
+	fcinit();				/* Linux order: frame composer, ... */
+	if(phyinit(phy) < 0)	/* ... the PHY (it prints why), ... */
 		return -1;
 	cwtab(hpath, nelem(hpath));	/* ... then the video path */
 	cw(0x4001, 0x7f);		/* MC_CLKDIS: all gated */
@@ -614,13 +614,70 @@ coreinit(ulong *phy)
 	cw(0x4001, 0x6c);		/* csc clock on (0x20 cec stays off) */
 	cw(0x4004, 0x01);		/* MC_FLOWCTRL: csc in path */
 	cwtab(hinfo, nelem(hinfo));
-	cw(0x101c, mode->vic);		/* FC_AVIVID */
+	cw(0x101c, mode->vic);	/* FC_AVIVID */
 	/* overflow workaround: tmds reset, then one FC write */
 	cw(0x4002, 0xdf);		/* MC_SWRSTZ: observed value */
 	cw(0x1000, 0x78);
 
 	return 0;
 }
+
+
+void
+hdmiaudiostop(void)
+{
+	if(!hdmiup)
+		return;
+	cw(0x3202, 0);			/* N = 0: stop clock regeneration */
+	cw(0x3201, 0);
+	cw(0x3200, 0);
+	cw(0x4001, 0x6c);		/* audio clock off */
+}
+
+/*
+ * HDMI audio over the core's I2S interface: 48 kHz, 2 channels, 16 bit,
+ * I2S lane 0, BCLK = 64 fs.  Linux: dw_hdmi_i2s_audio + hdmi_set_clk_regenerator.
+ */
+void
+hdmiaudio(int hz)
+{
+	int n, cts;
+
+	if(!hdmiup)
+		return;
+	
+	n = hz == 44100 ? 6272 : 6144;
+
+	/* actual MCLK from PLL_AUDIO0: 22579200 or 24571428 Hz */
+	cts = (vlong)mode->clk*1000*n*4 / (hz == 44100 ? 22579200 : 24571428);
+
+	cw(0x3100, 0x80|0x21);	/* AUD_CONF0: fifo reset, I2S select, lane 0 */
+	cw(0x3100, 0x21);
+	cw(0x3101, 0x10);		/* AUD_CONF1: I2S mode, 16-bit width */
+	cw(0x3206, 4);			/* AUD_INPUTCLKFS: 64 fs */
+
+	/* channel status: sample rate, 16-bit words */
+	cw(0x106e, hz == 44100 ? 0x00 : 0x02);	/* FC_AUDSCHNLS7 */
+	cw(0x106f, hz == 44100 ? 0xf2 : 0xd2);	/* FC_AUDSCHNLS8 */
+
+	cw(0x1063, 0);			/* FC_AUDSCONF: layout 0 (2 channels) */
+	cw(0x1025, 1<<4);		/* FC_AUDICONF0: 2 channels, stream-defined coding */
+	cw(0x1026, 0);			/* sample size/frequency from the stream */
+	cw(0x1027, 0);			/* channel allocation: FL/FR */
+	cw(0x1028, 0);
+
+	cw(0x4001, 0x64);		/* MC_CLKDIS: audio clock on (bit 3 clear) */
+	cw(0x4002, 0xf7);		/* MC_SWRSTZ: I2S soft reset (bit 3 low) */
+
+	cw(0x3205, 0);			/* AUD_CTS3: manual off first, n_shift 0 */
+	cw(0x3205, 0x10 | cts>>16);	/* manual CTS */
+	cw(0x3204, cts>>8);
+	cw(0x3203, cts);
+	cw(0x3202, n>>16);
+	cw(0x3201, n>>8);
+	cw(0x3200, n);
+}
+
 
 static int
 hdmitxinit(void)
