@@ -13,6 +13,7 @@ dev
 	cap
 	segment
 	uart
+	gpio
 	sd
 	usb
 	audio
