@@ -17,7 +17,7 @@ void uart_puthex64(unsigned long long);
 extern void highstart(void);	/* l.s - first instruction that runs at a high VA */
 
 enum {
-	NTABLES = 24,	/* 21 needed: 1 root + 2 high kernel + 8 high MMIO + 2 identity kernel + 8 identity MMIO */
+	NTABLES = 32,	/* 25 needed: 1 root + 4 level-1 + 11 high MMIO + 9 identity MMIO (each distinct 2MB block of MMIO needs a level-0 table in each mapping); rest is headroom */
 };
 
 enum {
@@ -138,6 +138,7 @@ mmubootstrap(void)
 	maphigh(PHYSWDTRISCV, BY2PG, PTELEAFDEV);	/* riscv watchdog */
 	maphigh(PHYSMMC0, BY2PG, PTELEAFDEV);		/* SD card slot */
 	maphigh(PHYSSPI1, BY2PG, PTELEAFDEV);		/* spi */
+	maphigh(PHYSSID, BY2PG, PTELEAFDEV);		/* internal temperature sensor */
 	maphigh(PHYSEHCI1, BY2PG, PTELEAFDEV);		/* EHCI1/OHCI1/PHY1 pmu */
 	maphigh(PHYSPLIC, BY2PG, PTELEAFDEV);		/* PLIC priority */
 	maphigh(PHYSPLICEN, BY2PG, PTELEAFDEV);     /* PLIC enable, context 1 */
@@ -153,6 +154,7 @@ mmubootstrap(void)
 	mapident(PHYSWDTRISCV, BY2PG, PTELEAFDEV);
 	mapident(PHYSMMC0, BY2PG, PTELEAFDEV);
 	mapident(PHYSSPI1, BY2PG, PTELEAFDEV);
+	mapident(PHYSSID, BY2PG, PTELEAFDEV);
 	mapident(PHYSEHCI1, BY2PG, PTELEAFDEV);
 	mapident(PHYSPLIC, BY2PG, PTELEAFDEV);
 	mapident(PHYSPLICEN, BY2PG, PTELEAFDEV);

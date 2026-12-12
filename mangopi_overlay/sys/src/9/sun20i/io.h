@@ -79,3 +79,7 @@
 
 /* PWM */
 #define PHYSPWM     0x02000C00
+
+/* Internal adc->temperatire sensor */
+#define PHYSTHS 0x02009400
+#define PHYSSID 0x03006000

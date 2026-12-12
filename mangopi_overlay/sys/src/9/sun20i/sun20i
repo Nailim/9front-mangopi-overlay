@@ -19,6 +19,7 @@ dev
 	pwm
 	sd
 	usb
+	temp
 	audio
 	draw	screen swcursor
 	mouse	screen swcursor
