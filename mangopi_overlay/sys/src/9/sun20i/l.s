@@ -98,7 +98,6 @@ TEXT highstart(SB), $-8
     MOVW $main(SB), R10
     JMP (R10)
 
-
 TEXT setstvec(SB), $0
     MOVW R8, CSR(CSR_STVEC)
     RET

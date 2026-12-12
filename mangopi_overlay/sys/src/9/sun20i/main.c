@@ -154,7 +154,7 @@ void main(void)
 
 	bootargsinit();
 
-	cpuclockinit(1008);	/* the C906 runs from 288 to 1008 MHz: use the maximum */
+	cpuclockinit(1008);
 
 	trapinit();
 

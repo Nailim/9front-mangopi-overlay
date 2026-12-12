@@ -117,6 +117,65 @@ mapblock(uintptr va, uintptr pa, uintptr size, uintptr attr)
 }
 
 /*
+ * The linear map of DRAM is RW in 2MB blocks. Replace the blocks that
+ * hold kernel text with 4KB pages: [start, end) read/execute, the rest
+ * of those blocks stays read/write.
+ */
+// static void
+// maptextrx(uintptr start, uintptr end)
+// {
+// 	uintptr va, a, pa, *l1, *l0, pte;
+// 	int i, x1;
+
+// 	for(va = start & ~(PGLSZ(1)-1); va < end; va += PGLSZ(1)){
+// 		l1 = (uintptr*)PTEPA(root[PTLX(va, 2)]);
+// 		x1 = PTLX(va, 1);
+// 		pte = l1[x1];
+// 		pa = PTEPA(pte);
+// 		a = pte & ~PTEPPNMASK;
+// 		l0 = newtable();
+// 		for(i = 0; i < 512; i++){
+// 			if(va + i*BY2PG >= start && va + i*BY2PG < end)
+// 				l0[i] = PAPTE(pa + i*BY2PG) | a | PTEEXEC;
+// 				// l0[i] = PAPTE(pa + i*BY2PG) | (a & ~PTEWRITE) | PTEEXEC;
+// 			else
+// 				l0[i] = PAPTE(pa + i*BY2PG) | a;
+// 		}
+// 		l1[x1] = PAPTE((uintptr)l0) | PTEPTR;
+// 	}
+// }
+static void
+maptextrx(uintptr start, uintptr end)
+{
+	uintptr va, a, pa, rxend, *l1, *l0, pte;
+	int i, x1;
+
+	/*
+	 * The image is contiguous: the first data follows the last code in
+	 * the same page. Pages wholly below that page are read/execute;
+	 * the page holding etext stays read/write/execute.
+	 */
+	rxend = end & ~(uintptr)(BY2PG-1);
+	for(va = start & ~(PGLSZ(1)-1); va < end; va += PGLSZ(1)){
+		l1 = (uintptr*)PTEPA(root[PTLX(va, 2)]);
+		x1 = PTLX(va, 1);
+		pte = l1[x1];
+		pa = PTEPA(pte);
+		a = pte & ~PTEPPNMASK;
+		l0 = newtable();
+		for(i = 0; i < 512; i++){
+			if(va + i*BY2PG >= start && va + i*BY2PG < rxend)
+				l0[i] = PAPTE(pa + i*BY2PG) | (a & ~(uintptr)PTEWRITE) | PTEEXEC;
+			else if(va + i*BY2PG >= start && va + i*BY2PG < end)
+				l0[i] = PAPTE(pa + i*BY2PG) | a | PTEEXEC;
+			else
+				l0[i] = PAPTE(pa + i*BY2PG) | a;
+		}
+		l1[x1] = PAPTE((uintptr)l0) | PTEPTR;
+	}
+}
+
+/*
  * Build the tables and hand back the satp value.
  * Does NOT write satp - l.s does that, so the PA->VA transition happens
  * at a defined point in assembly rather than deep in a C call chain.
@@ -131,6 +190,7 @@ mmubootstrap(void)
 
 	/* the permanent high-half mapping */
 	mapblock((uintptr)KADDR(PHYSDRAM), PHYSDRAM, DRAMMAX, PTELEAFMEM);	/* kernel text/data/bss/stack/tables */
+	maptextrx(KTZERO, (uintptr)KADDR((uintptr)etext));
 	maphigh(PHYSPIO, PHYSPIOSIZE, PTELEAFDEV);	/* PIO, CCU, timer, wdt, UARTs, i2c, ... */
 	maphigh(PHYSWDTRISCV, BY2PG, PTELEAFDEV);	/* riscv watchdog */
 	maphigh(PHYSMMC0, BY2PG, PTELEAFDEV);		/* SD card slot */
@@ -146,7 +206,7 @@ mmubootstrap(void)
 	maphigh(PHYSHDMI, 0x20000, PTELEAFDEV);		/* DISPLAY */
 
 	/* identity: mirrors for the trampoline */
-	mapblock(PHYSDRAM, PHYSDRAM, DRAMMAX, PTELEAFMEM);
+	mapblock(PHYSDRAM, PHYSDRAM, DRAMMAX, PTELEAFMEMX);
 	mapident(PHYSPIO, PHYSPIOSIZE, PTELEAFDEV);
 	mapident(PHYSWDTRISCV, BY2PG, PTELEAFDEV);
 	mapident(PHYSMMC0, BY2PG, PTELEAFDEV);

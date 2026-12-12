@@ -87,7 +87,7 @@
 #define	PTEDIRTY	(1<<7)
 
 #define	PTEPTR		(PTEVALID)          /* V=1, R=W=X=0: points to next level */
-#define	PTELEAF		(PTEVALID|PTEREAD|PTEWRITE|PTEEXEC|PTEACCESSED|PTEDIRTY|PTEGLOBAL)	/* TODO while testing: full RWX, no real permission enforcement yet */
+#define	PTELEAF		(PTEVALID|PTEREAD|PTEWRITE|PTEACCESSED|PTEDIRTY|PTEGLOBAL)	/* kernel data: RW, never X */
 
 /* PPN occupies PTE bits 53:10 */
 #define	PPN(x)		((x)&~(BY2PG-1))	/* portable: page-align a PA */
@@ -120,6 +120,7 @@
 
 #define PTELEAFMEM	(PTELEAF|PTE_THEAD_C|PTE_THEAD_SH)	/* MT_PMA - normal RAM */
 #define PTELEAFDEV	(PTELEAF|PTE_THEAD_SO)              /* MT_IO - device/MMIO */
+#define PTELEAFMEMX	(PTELEAFMEM|PTEEXEC)	            /* boot identity map only: must run l.s and rebootcode */
 
 #define	SSTATUS_SPP         (1<<8)		/* previous privilege: 1 = S-mode, 0 = U-mode */
 
