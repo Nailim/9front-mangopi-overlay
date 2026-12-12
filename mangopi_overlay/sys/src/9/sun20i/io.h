@@ -72,7 +72,10 @@
 #define	I2S2IRQ		44
 
 /* I2C */
-#define PHYSTWI0 0x02502000
+#define PHYSTWI0    0x02502000
 
 /* SPI */
-#define PHYSSPI1 0x04026000
+#define PHYSSPI1    0x04026000
+
+/* PWM */
+#define PHYSPWM     0x02000C00

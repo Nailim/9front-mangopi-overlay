@@ -16,6 +16,7 @@ dev
 	gpio
 	i2c
 	spi
+	pwm
 	sd
 	usb
 	audio
