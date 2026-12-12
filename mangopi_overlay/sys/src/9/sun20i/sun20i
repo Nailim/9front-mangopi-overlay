@@ -14,6 +14,8 @@ dev
 	segment
 	uart
 	gpio
+	i2c
+	spi
 	sd
 	usb
 	audio
@@ -28,6 +30,7 @@ port
 link
 	smhc
 	audiod1
+	i2csun20i
 	usbehci	usbehcisun20i
 	ethermedium
 	loopbackmedium

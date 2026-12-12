@@ -70,3 +70,9 @@
 /* Audio ... */
 #define PHYSI2S0	0x02032000	/* I2S1, I2S2 follow at +0x1000 */
 #define	I2S2IRQ		44
+
+/* I2C */
+#define PHYSTWI0 0x02502000
+
+/* SPI */
+#define PHYSSPI1 0x04026000

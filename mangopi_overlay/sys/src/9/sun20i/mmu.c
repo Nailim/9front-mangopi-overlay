@@ -137,6 +137,7 @@ mmubootstrap(void)
 	maphigh(PHYSPIO, PHYSPIOSIZE, PTELEAFDEV);	/* PIO, CCU, timer, wdt, UARTs, i2c, ... */
 	maphigh(PHYSWDTRISCV, BY2PG, PTELEAFDEV);	/* riscv watchdog */
 	maphigh(PHYSMMC0, BY2PG, PTELEAFDEV);		/* SD card slot */
+	maphigh(PHYSSPI1, BY2PG, PTELEAFDEV);		/* spi */
 	maphigh(PHYSEHCI1, BY2PG, PTELEAFDEV);		/* EHCI1/OHCI1/PHY1 pmu */
 	maphigh(PHYSPLIC, BY2PG, PTELEAFDEV);		/* PLIC priority */
 	maphigh(PHYSPLICEN, BY2PG, PTELEAFDEV);     /* PLIC enable, context 1 */
@@ -151,6 +152,7 @@ mmubootstrap(void)
 	mapident(PHYSPIO, PHYSPIOSIZE, PTELEAFDEV);
 	mapident(PHYSWDTRISCV, BY2PG, PTELEAFDEV);
 	mapident(PHYSMMC0, BY2PG, PTELEAFDEV);
+	mapident(PHYSSPI1, BY2PG, PTELEAFDEV);
 	mapident(PHYSEHCI1, BY2PG, PTELEAFDEV);
 	mapident(PHYSPLIC, BY2PG, PTELEAFDEV);
 	mapident(PHYSPLICEN, BY2PG, PTELEAFDEV);
