@@ -60,8 +60,6 @@ plicintr(Ureg *ureg)
 	return irq;
 }
 
-
-
 void
 plicinit(void)
 {

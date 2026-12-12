@@ -9,7 +9,6 @@
 #include "fns.h"
 #include "io.h"
 
-
 enum {
 	Wdogtime	= 16,		/* seconds, the maximum (wdt_timeout_map) */
 	Wdogfeedms	= 1000,		/* feed once a second */
@@ -21,8 +20,8 @@ enum {
 void
 archreboot(void)
 {
-    splhi();
-	wdt_main_enable(1);     // with 1 s to drain the uart
+	splhi();
+	wdt_main_enable(1);     /* one second to drain the UART */
 	for(;;)
 		idlehands();
 }

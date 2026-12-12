@@ -9,17 +9,16 @@
 #include "fns.h"
 #include "io.h"
 
-
 enum {
 	RBR = 0,
 	IER,
-	FCR,    /* IIR on read, FCR on write */
+	FCR,    			/* IIR on read, FCR on write */
 	LCR,
 	MCR,
 	LSR,
 	MSR,
 	SCR,
-	
+
 	IIR = FCR,
 };
 
@@ -30,14 +29,14 @@ enum {
 
 	USR	     = 0x7c/4,	/* DW UART status; reading clears busy-detect */
 
-    IER_ERDA = 1<<0,    /* IER: enable received-data-available interrupt */
-    LCR_DLAB = 1<<7,	/* divisor latch access */
+	IER_ERDA = 1<<0,    /* IER: enable received-data-available interrupt */
+	LCR_DLAB = 1<<7,	/* divisor latch access */
 };
 
 typedef struct Ctlr {
 	Lock;
 	ulong *r;
-    int iena;
+	int iena;
 } Ctlr;
 
 extern PhysUart sun20iphysuart;
@@ -95,7 +94,7 @@ suartgetc(Uart *uart)
 
 	ct = uart->regs;
 	while((ct->r[LSR] & LSR_DR) == 0)
-        ;
+		;
 	return ct->r[RBR];
 }
 
@@ -164,7 +163,7 @@ suartbits(Uart *uart, int n)
 static int
 suartbaud(Uart *uart, int n)
 {
-    Ctlr *ct;
+	Ctlr *ct;
 	ulong d;
 
 	if(n <= 0)

@@ -10,27 +10,21 @@
 #include "io.h"
 #include "ureg.h"
 
-// for now to get things together
-void uart_puts(char*);
-void uart_puthex64(unsigned long long);
-
-
 extern void trapvec(void);
+
 void setstvec(void*);
 void clockintr(Ureg*, void*);
-
 
 void
 trapinit(void)
 {
 	setstvec(trapvec);
 
-    plicinit();
+	plicinit();
 	timer0init(TICKINTERVAL);
 	intrenable(TIMER0IRQ, clockintr, nil, 0, "clock");
 	intrinit();
 }
-
 
 void
 clockintr(Ureg *ureg, void*)
@@ -38,7 +32,6 @@ clockintr(Ureg *ureg, void*)
 	timer0ack();			/* dismiss the hardware */
 	timerintr(ureg, 0);		/* portable clock: m->ticks, timer list, re-arm */
 }
-
 
 static void
 faultriscv(Ureg *ureg, int read)
@@ -69,7 +62,6 @@ faultriscv(Ureg *ureg, int read)
 	up->insyscall = insyscall;
 }
 
-
 static char *excname[16] = {
 [0]	"sys: trap: instruction address misaligned",
 [1]	"sys: trap: instruction access fault",
@@ -96,8 +88,6 @@ excstr(uintptr cause)
 	return "sys: trap: unknown";
 }
 
-
-
 static void
 dumptrap(Ureg *ureg, uintptr cause)
 {
@@ -114,7 +104,6 @@ dumptrap(Ureg *ureg, uintptr cause)
 	uart_puts("trap: halting\n");
 	for(;;);
 }
-
 
 void
 trap(Ureg *ureg)
@@ -177,7 +166,6 @@ trap(Ureg *ureg)
 	}
 }
 
-
 void
 syscall(Ureg *ureg)
 {
@@ -208,13 +196,13 @@ syscall(Ureg *ureg)
 uintptr
 userpc(void)
 {
-    return up->dbgreg->pc;
+	return up->dbgreg->pc;
 }
 
 uintptr
 dbgpc(Proc*)
 {
-    Ureg *ur;
+	Ureg *ur;
 
 	ur = up->dbgreg;
 	if(ur == nil)
@@ -243,7 +231,6 @@ setregisters(Ureg *ureg, char *pureg, char *uva, int n)
 	memmove(pureg, uva, n);
 	ureg->status = status;
 }
-
 
 uintptr
 execregs(uintptr entry, int argc, char *argv[], Tos *tos)
@@ -341,4 +328,3 @@ noted(Ureg *ureg, Ureg *nureg, int arg0)
 	}
 	return 0;
 }
-

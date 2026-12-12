@@ -5,20 +5,12 @@
 #include "fns.h"
 #include "pool.h"
 #include "io.h"
-
+#include "tos.h"
 #include "rebootcode.i"
 
-#include "tos.h"	// maybe remove later
-
-void dummy(unsigned int);
-
-void trapinit(void);
 /* no mmuinit - the MMU switch now happens in l.s before main() */
 
-
-// Defines to get port included and compiled
-Conf	conf;
-
+Conf	conf;	// machine configuration, filled in by confinit()
 
 #define UART_LSR_THRE	(1<<5)
 
@@ -72,8 +64,6 @@ delay(int ms)
 		microdelay(1000);
 }
 
-
-
 void
 confinit(void)
 {
@@ -116,7 +106,6 @@ confinit(void)
 	imagmem->maxsize = kpages - (kpages/10);
 }
 
-
 void
 init0(void)
 {
@@ -145,8 +134,8 @@ init0(void)
 	sp = (char**)(USTKTOP - sizeof(Tos) - 8 - sizeof(sp[0])*6);
 	sp[0] = nil;			/* saved LINK */
 	sp[1] = nil;			/* arg0 slot; init9.s also sets R8 */
-	sp[2] = (char*)&sp[3];		/* argv */
-	sp[3] = (char*)&sp[5];		/* argv[0] */
+	sp[2] = (char*)&sp[3];	/* argv */
+	sp[3] = (char*)&sp[5];	/* argv[0] */
 	sp[4] = nil;			/* argv terminator */
 	strcpy((char*)&sp[5], "boot");
 
@@ -155,23 +144,6 @@ init0(void)
 	touser((uintptr)sp);
 }
 
-// static void
-// pstask(void*)
-// {
-// 	Proc *p;
-// 	int i;
-
-// 	for(;;){
-// 		tsleep(&up->sleep, return0, nil, 10000);
-// 		for(i = 0; (p = proctab(i)) != nil; i++){
-// 			if(p->state == Dead)
-// 				continue;
-// 			print("ps: %lud %s %s %s\n", p->pid, p->text,
-// 				statename[p->state], p->psstate != nil? p->psstate: "");
-// 		}
-// 		print("ps: ---\n");
-// 	}
-// }
 
 
 void main(void)
@@ -182,10 +154,7 @@ void main(void)
 
 	bootargsinit();
 
-	/*
-	 * Min freq. is 288MHz, max is 1008MHz, figure out inbetween
-	*/
-	cpuclockinit(1008);
+	cpuclockinit(1008);	/* the C906 runs from 288 to 1008 MHz: use the maximum */
 
 	trapinit();
 
@@ -216,7 +185,6 @@ void main(void)
 
 	print("cpu: %llud Hz (%d MHz)\n", m->cyclefreq, m->cpumhz);
 
-	// kproc("ps", pstask, nil);
 	schedinit();		/* never returns */
 }
 
@@ -233,7 +201,6 @@ exit(int)
 	}
 	archreboot();
 }
-
 
 void
 setupwatchpts(Proc *, Watchpt *, int n)

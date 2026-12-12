@@ -125,4 +125,3 @@ writeconf(void)
 	poperror();
 	free(p);
 }
-

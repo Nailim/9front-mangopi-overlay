@@ -3,7 +3,6 @@
  * All physical - drivers reach them through KADDR().
  */
 
-
 #define DRAMMAX (1024*1024*1024)    /* max expected ram on these boards */
 
 /* Low-speed peripheral block: pinctrl, CCU, timer, watchdog, UARTs,
@@ -55,7 +54,7 @@
 #define	EHCI1IRQ	49
 #define	OHCI1IRQ	50		    /* 9front has no OHCI driver */
 
-#define	PHYSPLAN9INI	0x40800000	/* U-Boot loads plan9.ini here: above OpenSBI, below the kernel */
+#define	PHYSPLAN9INI    0x40800000	/* U-Boot loads plan9.ini here: above OpenSBI, below the kernel */
 #define	BOOTARGS	((char*)KADDR(PHYSPLAN9INI))
 #define	BOOTARGSLEN	0x2000
 
@@ -80,6 +79,6 @@
 /* PWM */
 #define PHYSPWM     0x02000C00
 
-/* Internal adc->temperatire sensor */
-#define PHYSTHS 0x02009400
-#define PHYSSID 0x03006000
+/* Thermal sensor and the SID fuse block (calibration data) */
+#define PHYSTHS     0x02009400
+#define PHYSSID     0x03006000

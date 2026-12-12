@@ -14,7 +14,6 @@
 #include "../port/error.h"
 #include "../port/sd.h"
 
-
 enum {					/* registers, u32int indices */
 	Gctrl		= 0x000/4,
 	Clkcr		= 0x004/4,
@@ -188,13 +187,13 @@ smhccmd(SDio*, SDiocmd *cmd, u32int arg, u32int *resp)
 			c |= Autostop;
 	}
 
-    /* the card may still be programming a previous write */
+	/* the card may still be programming a previous write */
 	for(now = m->ticks; regs[Status] & Carddatabusy; ){
 		if((long)(m->ticks - now) > 5*HZ){
 			print("smhc: %s card busy, status %ux\n", cmd->name, regs[Status]);
 			error(Eio);
 		}
-    }
+	}
 
 	regs[Rint] = ~0;
 	regs[Arg] = arg;

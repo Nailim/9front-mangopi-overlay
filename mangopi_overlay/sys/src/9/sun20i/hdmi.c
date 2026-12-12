@@ -5,8 +5,6 @@
 #include "fns.h"
 #include "io.h"
 
-
-
 typedef struct Mode Mode;
 struct Mode {
 	char	*name;
@@ -117,13 +115,10 @@ enum {
 	EdidAddr	= 0x50,		/* DDC EEPROM */
 };
 
-
 enum {
 	PhyStat0	= 0x3004,
 	PhyHpd		= 1<<1,
 };
-
-
 
 typedef struct Hw Hw;
 struct Hw {
@@ -165,7 +160,6 @@ static Hw hinfo[] = {
 	{0x411a, 0xff}, {0x411b, 0xff},
 	{0x0200, 0x01}, {0x0201, 0x07},	/* TX_INVID0: RGB888, stuffing */
 };
-
 
 static int hdmiup;
 
@@ -478,23 +472,6 @@ cwtab(Hw *t, int n)
 		hcore[t[i].off] = t[i].v;
 }
 
-
-static int hpdlast;
-
-/* clock tick: report hot-plug changes (observation only for now) */
-static void
-hpdcheck(void)
-{
-	int hpd;
-
-	if(!hdmiup)
-		return;
-	hpd = (hcore[PhyStat0] & PhyHpd) != 0;
-	if(hpd != hpdlast){
-		hpdlast = hpd;
-	}
-}
-
 static void
 ddcinit(void)
 {
@@ -533,6 +510,7 @@ ddcread(int addr, uchar *buf, int n)
 	for(i = 0; i < n; i++){
 		cw(I2cmAddress, addr+i);
 		cw(I2cmOperation, I2cmRead);
+		s = 0;
 		for(t = 0; t < 1000; t++){		/* ~10 ms per byte */
 			s = hcore[IhI2cmStat0];
 			if(s & (I2cmDone|I2cmError))
@@ -568,7 +546,8 @@ edidprobe(void)
 
 	static uchar hdr[8] = {0x00,0xff,0xff,0xff,0xff,0xff,0xff,0x00};
 	uchar *d, sum;
-	int i, clk, ha, hb, va, vb;
+	int i, clk, ha, va;
+	// int hb, vb;
 
 	if(ddcread(0, edid, sizeof edid) < 0){
 		print("hdmi: edid read failed\n");
@@ -577,17 +556,19 @@ edidprobe(void)
 	sum = 0;
 	for(i = 0; i < 128; i++)
 		sum += edid[i];
+
 	if(memcmp(edid, hdr, 8) != 0 || sum != 0){
 		print("hdmi: edid bad header/checksum (sum %#ux)\n", sum);
 		return nil;
 	}
+
 	d = edid + 54;
 	clk = (d[0] | d[1]<<8) * 10;		/* kHz */
 	ha = d[2] | (d[4]&0xf0)<<4;
-	hb = d[3] | (d[4]&0x0f)<<8;
+	// hb = d[3] | (d[4]&0x0f)<<8;
 	va = d[5] | (d[7]&0xf0)<<4;
-	vb = d[6] | (d[7]&0x0f)<<8;
-	
+	// vb = d[6] | (d[7]&0x0f)<<8;
+
 	print("hdmi: edid %dx%d %d kHz%s\n", ha, va, clk,
 		(d[17]&0x80) ? " interlaced" : "");
 
@@ -596,7 +577,6 @@ edidprobe(void)
 
 	return m;
 }
-
 
 static int
 coreinit(ulong *phy)
@@ -621,7 +601,6 @@ coreinit(ulong *phy)
 
 	return 0;
 }
-
 
 void
 hdmiaudiostop(void)
@@ -678,7 +657,6 @@ hdmiaudio(int hz)
 	cw(0x3200, n);
 }
 
-
 static int
 hdmitxinit(void)
 {
@@ -690,7 +668,6 @@ hdmitxinit(void)
 	microdelay(100);
 	return coreinit(KADDR(PHYSHDMIPHY));
 }
-
 
 static void
 mixerlayer(void *fb)
@@ -708,8 +685,6 @@ mixerlayer(void *fb)
 	wr(m, BldCoord, 0);
 	wr(m, GlbDbuff, 1);				/* commit */
 }
-
-
 
 void
 blankscreen(int blank)
@@ -729,14 +704,15 @@ hdmiinit(void)
 	void *fb;
 	Mode *m;
 	char *s;
+	int hpd;
 
 	mode = &modes[0];			/* default: 720p60 */
 
 	ddcearly();
-	
+
 	if((m = edidprobe()) != nil)
 		mode = m;
-	
+
 	if((s = getconf("vgasize")) != nil){
 		char *f[3];
 		int w, h;
@@ -767,10 +743,8 @@ hdmiinit(void)
 	mixerlayer(fb);
 	hdmiup = 1;
 
-	hpdlast = (hcore[PhyStat0] & PhyHpd) != 0;
-	print("hdmi: %s, hpd %s\n", mode->name, hpdlast ? "plugged" : "unplugged");
-	addclock0link(hpdcheck, 500);
-
+	hpd = (hcore[PhyStat0] & PhyHpd) != 0;
+	print("hdmi: %s, hpd %s\n", mode->name, hpd ? "plugged" : "unplugged");
 }
 
 /*

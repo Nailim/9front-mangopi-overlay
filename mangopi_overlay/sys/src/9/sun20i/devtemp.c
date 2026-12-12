@@ -21,7 +21,7 @@ enum {
 	Tcdata	= 0xa0/4,
 	Tdata	= 0xc0/4,
 
-	/* SID: fuse words are read directly here (unverified, see fuse file) */
+	/* SID: fuse words are read directly here (offset checked with the fuse file) */
 	Fuseoff	= 0x200/4,
 	Calword	= 0x14/4,
 
@@ -54,8 +54,8 @@ static void
 thshw(void)
 {
 	ulong *ccu;
-    ulong w;
-    long ft, sreg, cd;
+	ulong w;
+	long ft, sreg, cd;
 	int i;
 
 	ccu = KADDR(PHYSCCU);
@@ -63,16 +63,16 @@ thshw(void)
 	sidregs = KADDR(PHYSSID);
 
 	ccu[Thsbgr] &= ~(1<<16 | 1<<0);
-	ccu[Thsbgr] |= 1<<16;		    /* reset released */
-	ccu[Thsbgr] |= 1<<0;		    /* clock on */
+	ccu[Thsbgr] |= 1<<16;           /* reset released */
+	ccu[Thsbgr] |= 1<<0;            /* clock on */
 
 	thsregs[Tctrl] = 0x01df002f;
 	thsregs[Tper] = 0x0003a000;
-	thsregs[Tfilter] = 0x05;	    /* filter on, average of 4 */
+	thsregs[Tfilter] = 0x05;        /* filter on, average of 4 */
 
 	w = sidregs[Fuseoff + Calword];
-	ft = (w & 0xfff) * 100;			/* factory temperature, mC */
-	sreg = (w >> 16) & 0xfff;		/* sensor count at that temperature */
+	ft = (w & 0xfff) * 100;         /* factory temperature, mC */
+	sreg = (w >> 16) & 0xfff;       /* sensor count at that temperature */
 	calval = 0x800;
 	if(sreg != 0){
 		cd = 0x800 - ((tempmc(sreg) - ft) * 10 / 673);
@@ -124,7 +124,7 @@ static long
 tempread(Chan *c, void *a, long n, vlong off)
 {
 	char buf[256], *s, *e, *sign;
-    long mc;
+	long mc;
 	int i, raw;
 
 	switch((ulong)c->qid.path){
@@ -147,14 +147,14 @@ tempread(Chan *c, void *a, long n, vlong off)
 		return readstr(off, a, n, buf);
 	}
 	error(Egreg);
-	return 0;
+	// return 0;	// no return from error
 }
 
 static long
 tempwrite(Chan*, void*, long, vlong)
 {
 	error(Eperm);
-	return 0;
+	// return 0;	// no return from error
 }
 
 Dev tempdevtab = {

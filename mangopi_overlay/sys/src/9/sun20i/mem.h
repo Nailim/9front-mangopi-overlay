@@ -8,22 +8,22 @@
 /*
  * Sizes
  */
-#define	KiB		1024u			/* Kibi 0x0000000000000400 */
-#define	MiB		1048576u		/* Mebi 0x0000000000100000 */
-#define	GiB		1073741824u		/* Gibi 0x0000000040000000 */
+#define	KiB		1024u			    /* Kibi 0x0000000000000400 */
+#define	MiB		1048576u		    /* Mebi 0x0000000000100000 */
+#define	GiB		1073741824u		    /* Gibi 0x0000000040000000 */
 
-#define	BI2BY		8			/* bits per byte */
-#define	BY2PG		4096		/* bytes per page */
-#define	BY2WD		8			/* bytes per word */
-#define	BY2V		8			/* bytes per double word (xalloc.c) */
-#define	BLOCKALIGN	64			/* C906 L1 line size (allocb.c) */
+#define	BI2BY		8			    /* bits per byte */
+#define	BY2PG		4096		    /* bytes per page */
+#define	BY2WD		8			    /* bytes per word */
+#define	BY2V		8			    /* bytes per double word (xalloc.c) */
+#define	BLOCKALIGN	64			    /* C906 L1 line size (allocb.c) */
 
 #define	PTEMAPMEM	(1024*1024)
 #define	PTEPERTAB	(PTEMAPMEM/BY2PG)
 #define	SEGMAPSIZE	8192
 #define	SSEGMAPSIZE	16
 
-#define	PGSHIFT		12			/* log(BY2PG) */
+#define	PGSHIFT		12			    /* log(BY2PG) */
 #define	ROUND(s, sz)	(((s)+((sz)-1))&~((sz)-1))
 #define	PGROUND(s)	ROUND(s, BY2PG)
 
@@ -47,10 +47,9 @@
 #define	KADDR(pa)	((void*)((uintptr)(pa) + KZERO))
 #define	PADDR(va)	((uintptr)(va) - KZERO)
 
-
 #define MACHSIZE 8192
 
-#define	CACHELINE	64		/* C906 D-cache line */
+#define	CACHELINE	64		        /* C906 D-cache line */
 
 /*
  * Set by SBI, make it work now, scale later
@@ -60,7 +59,6 @@
 #define	TK2SEC(t)	((t)/HZ)		/* ticks to seconds */
 #define TIMEBASEFREQ	24000000
 #define	TICKINTERVAL	(TIMEBASEFREQ/HZ)	/* 24MHz / 100 = 240000 */
-
 
 /*
  * Sv39 MMU
@@ -88,7 +86,7 @@
 #define	PTEACCESSED	(1<<6)
 #define	PTEDIRTY	(1<<7)
 
-#define	PTEPTR		(PTEVALID)			/* V=1, R=W=X=0: points to next level */
+#define	PTEPTR		(PTEVALID)          /* V=1, R=W=X=0: points to next level */
 #define	PTELEAF		(PTEVALID|PTEREAD|PTEWRITE|PTEEXEC|PTEACCESSED|PTEDIRTY|PTEGLOBAL)	/* TODO while testing: full RWX, no real permission enforcement yet */
 
 /* PPN occupies PTE bits 53:10 */
@@ -120,25 +118,23 @@
 #define PTE_THEAD_B	    (1ULL<<61)	/* bufferable */
 #define PTE_THEAD_SH	(1ULL<<60)	/* shareable */
 
-
 #define PTELEAFMEM	(PTELEAF|PTE_THEAD_C|PTE_THEAD_SH)	/* MT_PMA - normal RAM */
-#define PTELEAFDEV	(PTELEAF|PTE_THEAD_SO)			/* MT_IO - device/MMIO */
+#define PTELEAFDEV	(PTELEAF|PTE_THEAD_SO)              /* MT_IO - device/MMIO */
 
-#define	SSTATUS_SPP	(1<<8)		/* previous privilege: 1 = S-mode, 0 = U-mode */
+#define	SSTATUS_SPP         (1<<8)		/* previous privilege: 1 = S-mode, 0 = U-mode */
 
+#define	PTENOEXEC           (1<<9)		/* absence of PTEEXEC */
+#define	PTEDEVICE           (1<<10)		/* MMIO segment: strongly ordered */
 
-#define	PTENOEXEC	(1<<9)		/* absence of PTEEXEC */
-#define	PTEDEVICE	(1<<10)		/* MMIO segment: strongly ordered */
+#define	SSTATUS_SUM         (1<<18)		/* permit S-mode access to PTEUSER pages */
 
-#define	SSTATUS_SUM	(1<<18)		/* permit S-mode access to PTEUSER pages */
+#define	SSTATUS_SPIE        (1<<5)
+#define	UENTRY              (UTZERO+32)	/* a.out header is 32 bytes; INITTEXT = 4128 */
 
-#define	SSTATUS_SPIE	(1<<5)
-#define	UENTRY		(UTZERO+32)	/* a.out header is 32 bytes; INITTEXT = 4128 */
-
-#define	SSTATUS_FS	  (3<<13)	/* FPU state */
-#define	SSTATUS_FS_OFF	  (0<<13)
-#define	SSTATUS_FS_INIT	  (1<<13)
-#define	SSTATUS_FS_CLEAN  (2<<13)
-#define	SSTATUS_FS_DIRTY  (3<<13)
+#define	SSTATUS_FS          (3<<13)     /* FPU state */
+#define	SSTATUS_FS_OFF      (0<<13)
+#define	SSTATUS_FS_INIT     (1<<13)
+#define	SSTATUS_FS_CLEAN    (2<<13)
+#define	SSTATUS_FS_DIRTY    (3<<13)
 
 #define	PTEPPNMASK	((((1ULL<<44)-1) << PTEPPNSHIFT))	/* PTE bits 53:10 */

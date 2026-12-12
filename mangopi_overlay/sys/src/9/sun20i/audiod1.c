@@ -105,8 +105,6 @@ i2sinit(ulong *r)
 	r[Ctl/4] = LrckOut|BclkOut|Dout0En|LeftMode|Txen|Gen;
 }
 
-
-
 enum {
 	Ista		= 0x0c,
 	Intctl		= 0x1c,
@@ -263,7 +261,7 @@ d1setrate(Ctlr *c, int hz)
 	hdmiaudiostop();
 
 	microdelay(1000);
-	
+
 	if(audioclock(2, hz) < 0)
 		return -1;
 	c->r[Intctl/4] = 0;

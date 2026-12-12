@@ -6,16 +6,15 @@
 #include "io.h"
 
 /*
- * Allwinner SOC SPECIFIC 
- * timer0 only for now while testing 
+ * Allwinner D1 timer0: the kernel clock tick (HZ).
+ * Only timer0 is used; the other timers are untouched.
  */
-
 
 enum {
 	ModeContinuous	= 0<<7,
 	ModeSingle	= 1<<7,		/* count down once and stop, vs auto-reload */
 	Div1		= 0<<4,
-	SrcHosc		= 1<<2,	/* 24MHz - matches TIMEBASEFREQ */
+	SrcHosc		= 1<<2,		/* 24MHz - matches TIMEBASEFREQ */
 	Reload		= 1<<1,
 	Enable		= 1<<0,
 
@@ -41,7 +40,6 @@ struct Timerregs
 	ulong	intv1;
 	ulong	cur1;
 };
-
 
 /*
  * Measure the cycle counter against the 24MHz timebase rather than trusting a constant.
@@ -78,18 +76,18 @@ timer0init(ulong ticks)
 
 	cyclefreqinit();
 
-    plicenable(TIMER0IRQ, 1);
+	plicenable(TIMER0IRQ, 1);
 }
 
 void
 timer0ack(void)
 {
 	Timerregs *tr = (Timerregs*)KADDR(PHYSTIMER);
-    ulong sta;
+	ulong sta;
 
 	tr->irqsta = Timer0Irq;
 	sta = tr->irqsta;	/* readback - forces the clear to fully take effect */
-    USED(sta);
+	USED(sta);
 }
 
 void

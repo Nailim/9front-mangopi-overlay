@@ -21,10 +21,9 @@ void	coherence(void);
 int	    setlabel(Label*);
 void	idlehands(void);
 uintptr	getcallerpc(void*);
-void	dummy(unsigned int);
-void satpset(uintptr);
-void fencei(void);
-void forkret(void);
+void    satpset(uintptr);
+void    fencei(void);
+void    forkret(void);
 
 /* main.c */
 void	main(void);
@@ -158,7 +157,7 @@ void*	ucalloc(usize);
 void*	ucallocalign(usize size, int align, usize span);
 void	ucfree(void*);
 
-void	synci(void);    // remove later from here and l.s - used to rn privilege check
+void	synci(void);    // instruction cache sync, used before the reboot jump
 void	dcacheciparange(uintptr, usize);
 
 void    forkretfp(void);

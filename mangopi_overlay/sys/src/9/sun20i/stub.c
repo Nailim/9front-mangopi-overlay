@@ -7,18 +7,11 @@
 #include "../port/error.h"
 #include "pool.h"
 
-/* ../port/devcons.c */
-// char*
-// getconf(char*)
-// {
-// 	return nil;		/* no plan9.ini equivalent on this board yet */
-// }
 int
 isaconfig(char*, int, ISAConf*)
 {
 	return 0;
 }
-
 
 /* ../port/sysfile.c */
 void
@@ -34,7 +27,7 @@ evenaddr(uintptr addr)
 void
 procfork(Proc*)
 {
-    /* replace later */
+    /* stub: no arch-specific per-process state is copied at fork yet */
 }
 
 
@@ -70,14 +63,9 @@ kprocchild(Proc *p, void (*entry)(void))
 }
 
 
-
-void	(*proctrace)(Proc*, int, vlong);    /* Delete this when 'proc' is added to the CONF file */
-
+/* not used by anything yet */
 void
 callwithureg(void(*)(Ureg*))
 {
     panic("callwithureg");
 }
-
-
-

@@ -10,8 +10,6 @@
 #include "io.h"
 #include "../port/i2c.h"
 
-
-
 enum {
 	/* TWI registers, word offsets */
 	Data	= 0x08/4,

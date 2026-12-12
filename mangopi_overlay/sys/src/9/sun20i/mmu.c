@@ -11,8 +11,6 @@
  */
 
 void sfencevma(void);
-void uart_puts(char*);
-void uart_puthex64(unsigned long long);
 
 extern void highstart(void);	/* l.s - first instruction that runs at a high VA */
 
@@ -31,7 +29,6 @@ enum {
 	Nuserslot = 256,	/* root slots 0-255 are the Sv39 low half */
 };
 
-
 static uintptr tablestore[(NTABLES+1)*512]; /* +1 spare page so a page-aligned base always fits */
 static uintptr *tablebase;
 static int ntable;
@@ -46,7 +43,7 @@ newtable(void)
 {
 	uintptr *t;
 
-    if(ntable >= NTABLES){
+	if(ntable >= NTABLES){
 		uart_puts("mmu: out of page tables\n");
 		for(;;);
 	}
@@ -137,8 +134,8 @@ mmubootstrap(void)
 	maphigh(PHYSPIO, PHYSPIOSIZE, PTELEAFDEV);	/* PIO, CCU, timer, wdt, UARTs, i2c, ... */
 	maphigh(PHYSWDTRISCV, BY2PG, PTELEAFDEV);	/* riscv watchdog */
 	maphigh(PHYSMMC0, BY2PG, PTELEAFDEV);		/* SD card slot */
-	maphigh(PHYSSPI1, BY2PG, PTELEAFDEV);		/* spi */
-	maphigh(PHYSSID, BY2PG, PTELEAFDEV);		/* internal temperature sensor */
+	maphigh(PHYSSPI1, BY2PG, PTELEAFDEV);		/* SPI1 */
+	maphigh(PHYSSID, BY2PG, PTELEAFDEV);		/* SID fuses (thermal calibration data)*/
 	maphigh(PHYSEHCI1, BY2PG, PTELEAFDEV);		/* EHCI1/OHCI1/PHY1 pmu */
 	maphigh(PHYSPLIC, BY2PG, PTELEAFDEV);		/* PLIC priority */
 	maphigh(PHYSPLICEN, BY2PG, PTELEAFDEV);     /* PLIC enable, context 1 */
@@ -160,8 +157,7 @@ mmubootstrap(void)
 	mapident(PHYSPLICEN, BY2PG, PTELEAFDEV);
 	mapident(PHYSPLICCTL, BY2PG, PTELEAFDEV);
 
-    satp = MKSATP((uintptr)root);
-    uart_puts("mmu: satp="); uart_puthex64(satp); uart_puts("\n");  // debug output
+	satp = MKSATP((uintptr)root);
 
 	kernelsatp = satp;
 
@@ -174,13 +170,11 @@ mmubootstrap(void)
 void*
 mmuhighentry(void)
 {
-    void *va;
+	void *va;
 
 	va = KADDR((uintptr)highstart);
 
-    uart_puts("mmu: highstart="); uart_puthex64((uintptr)va); uart_puts("\n");  // debug output
-	
-    return va;
+	return va;
 }
 
 /*
@@ -198,9 +192,7 @@ mmulowdrop(void)
 	r[PTLX(PHYSTEXT, 2)] = 0;
 	r[PTLX(PHYSPIO, 2)] = 0;
 	sfencevma();
-    uart_puts("mmu: identity map dropped\n");   // debug output
 }
-
 
 /*
  * D1 boards ship with either 512MB or 1GB, detect it: 
@@ -235,11 +227,8 @@ dramsize(void)
 uintptr
 cankaddr(uintptr pa)
 {
-	// if(pa < (uintptr)-KZERO)
-	// 	return -KZERO - pa;
-	// return 0;
-	if(pa >= PHYSDRAM && pa < PHYSDRAM+DRAMMAX)
-		return PHYSDRAM+DRAMMAX - pa;
+	if(pa >= PHYSDRAM && pa < (uintptr)PHYSDRAM+DRAMMAX)
+		return (uintptr)PHYSDRAM+DRAMMAX - pa;
 	return 0;
 }
 
@@ -249,7 +238,6 @@ kernelroot(void)
 {
 	return KADDR((uintptr)root);	/* root holds a PA; we run high now */
 }
-
 
 /*
  * Give p its own root table: user half empty, kernel half copied from
@@ -373,25 +361,28 @@ putmmu(uintptr va, uintptr pa, Page *pg)
 	}
 	splx(s);
 }
+
 void
 checkmmu(uintptr, uintptr)
 {
-    /* nothing for now */
+	/* debugging hook in other ports; no checks here */
 }
+
 void
 flushmmu(void)
 {
-    int s;
+	int s;
 
 	s = splhi();
 	up->newtlb = 1;
 	mmuswitch(up);
 	splx(s);
 }
+
 void
 mmurelease(Proc* p)
 {
-    mmuswitch(nil);
+	mmuswitch(nil);
 	mmufree(p);
 	freepages(p->mmufree, nil, 0);
 	p->mmufree = nil;
@@ -401,10 +392,11 @@ mmurelease(Proc* p)
 	}
 	p->satp = 0;
 }
+
 void
 mmuswitch(Proc* p)
 {
-    if(p == nil || p->mmuroot == nil){
+	if(p == nil || p->mmuroot == nil){
 		if(p != nil)
 			p->newtlb = 0;		/* nothing mapped yet */
 		satpset(kernelsatp);
@@ -416,7 +408,6 @@ mmuswitch(Proc* p)
 	}
 	satpset(p->satp);
 }
-
 
 /*
  * Split the 2MB block leaf covering va into 512 4KB leaves carrying the
@@ -465,7 +456,7 @@ splitblock(uintptr *rootab, uintptr va)
 void*
 mmuuncache(void *v, usize size)
 {
-	uintptr va, pa, o, *l0;
+	uintptr va, o, *l0;
 
 	va = (uintptr)v;
 	if(size == 0 || (va|size) & (BY2PG-1))
@@ -474,10 +465,9 @@ mmuuncache(void *v, usize size)
 	if((va & ~(PGLSZ(1)-1)) != ((va+size-1) & ~(PGLSZ(1)-1)))
 		return nil;
 
-	pa = PADDR(va);
-
 	if((l0 = splitblock(kernelroot(), va)) == nil)
 		return nil;
+
 	for(o = 0; o < size; o += BY2PG)
 		l0[PTLX(va+o, 0)] &= ~PTE_THEAD_C;
 
@@ -501,7 +491,6 @@ dcflush(void *v, usize n)
 	off = pa & (CACHELINE-1);
 	dcacheciparange(pa - off, ROUND(n + off, CACHELINE));
 }
-
 
 /*
  * Reboot: bring the identity map back and run on the kernel root, so the

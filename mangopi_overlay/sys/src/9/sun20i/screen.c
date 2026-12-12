@@ -207,7 +207,7 @@ myscreenputs(char *s, int n)
 	if(!islo()) {
 		/* don't deadlock trying to print in interrupt */
 		if(!canlock(&screenlock))
-			return;	
+			return;
 	}
 	else {
 		while(!canlock(&screenlock))

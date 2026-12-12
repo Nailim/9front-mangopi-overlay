@@ -11,8 +11,6 @@
 #include "io.h"
 #include "../port/error.h"
 
-
-
 enum {
 	/* word offsets within a port's block */
 	Cfg	= 0x00/4,		/* 4 bits per pin */
@@ -91,7 +89,7 @@ findpin(char *s)
 		if(cistrcmp(s, pins[i].name) == 0)
 			return &pins[i];
 	error("gpio: no such pin");
-	return nil;
+	// return nil;	// no return from error
 }
 
 static void
@@ -205,7 +203,7 @@ gpioread(Chan *c, void *a, long n, vlong off)
 		return readstr(off, a, n, buf);
 	}
 	error(Egreg);
-	return 0;
+	// return 0;	// no return from error
 }
 
 static long

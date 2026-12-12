@@ -18,42 +18,40 @@ enum {
 
 	Muxshift	= 24,
 	Muxmask		= 7<<24,
-	MuxPllPeri	= 4,		/* PLL_PERI(1X) - datasheet's bypass */
+	MuxPllPeri	= 4,			/* PLL_PERI(1X) - datasheet's bypass */
 	MuxPllCpu	= 5,
 
-
-    PllPeriCtl	= 0x020/4,
-	BusClkGate	= 0x84c/4,	/* mmc0/mmc1 gate and reset share this */
+	PllPeriCtl	= 0x020/4,
+	BusClkGate	= 0x84c/4,		/* mmc0/mmc1 gate and reset share this */
 	Mmc0Clk		= 0x830/4,
 
-	GateMmc0	= 1<<0,		/* clk_d1.c: CLK_BUS_MMC0 */
-	ResetMmc0	= 1<<16,	/* clk_d1.c: RST_BUS_MMC0, 1 = released */
+	GateMmc0	= 1<<0,			/* clk_d1.c: CLK_BUS_MMC0 */
+	ResetMmc0	= 1<<16,		/* clk_d1.c: RST_BUS_MMC0, 1 = released */
 
 	MmcClkGate	= 1<<31,
-	MmcMshift	= 0,		/* M: bits 3:0, divide by M+1 */
+	MmcMshift	= 0,			/* M: bits 3:0, divide by M+1 */
 	MmcMmask	= 0xf,
-	MmcPshift	= 8,		/* P: bits 9:8, divide by 1<<P */
+	MmcPshift	= 8,			/* P: bits 9:8, divide by 1<<P */
 	MmcPmask	= 3<<8,
-	MmcMuxshift	= 24,		/* mux: bits 26:24 */
+	MmcMuxshift	= 24,			/* mux: bits 26:24 */
 	MmcMuxmask	= 7<<24,
 	MmcSrcHosc	= 0,
 	MmcSrcPeri1x	= 1,
-	MmcPostdiv	= 2,		/* fixed /2 after M and P */
+	MmcPostdiv	= 2,			/* fixed /2 after M and P */
 
-	Usb1Clk		= 0xa74/4,	/* OHCI1 source gate + PHY1 reset */
+	Usb1Clk		= 0xa74/4,		/* OHCI1 source gate + PHY1 reset */
 	UsbBusClkGate	= 0xa8c/4,	/* ehci/ohci/otg gates and resets */
 
-	GateOhci1	= 1<<1,		/* clk_d1.c: CLK_BUS_OHCI1 */
-	GateEhci1	= 1<<5,		/* CLK_BUS_EHCI1 */
-	ResetOhci1	= 1<<17,	/* RST_BUS_OHCI1, 1 = released */
-	ResetEhci1	= 1<<21,	/* RST_BUS_EHCI1 */
+	GateOhci1	= 1<<1,			/* clk_d1.c: CLK_BUS_OHCI1 */
+	GateEhci1	= 1<<5,			/* CLK_BUS_EHCI1 */
+	ResetOhci1	= 1<<17,		/* RST_BUS_OHCI1, 1 = released */
+	ResetEhci1	= 1<<21,		/* RST_BUS_EHCI1 */
 
 	GateUsbOhci1	= 1<<31,	/* CLK_USB_OHCI1, in Usb1Clk */
 	ResetUsbPhy1	= 1<<30,	/* RST_USB_PHY1, in Usb1Clk */
 
 	Hoscfreq	= 24*1000*1000,
 };
-
 
 /*
  * Change PLL_CPU fro default 408 MHz
@@ -95,7 +93,6 @@ cpuclockinit(int mhz)
 	microdelay(10);
 }
 
-
 /*
  * PLL_PERI(1X), computed rather than assumed:
  *   4x = 24MHz * (N+1) / (M+1)	reg 0x020, N bits 15:8, M bit 1
@@ -122,9 +119,8 @@ peri1xfreq(void)
 void
 mmc0enable(void)
 {
-    // Gate and reset share one register; the reset bit is released by writing 1.
-	
-    ulong *ccu;
+	/* Gate and reset share one register; the reset bit is released by writing 1 */
+	ulong *ccu;
 
 	ccu = KADDR(Ccu);
 	ccu[BusClkGate] &= ~ResetMmc0;		/* assert */
@@ -211,4 +207,3 @@ usb1enable(void)
 	coherence();
 	microdelay(10);
 }
-

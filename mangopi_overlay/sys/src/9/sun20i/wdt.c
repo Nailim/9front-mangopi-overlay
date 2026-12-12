@@ -5,8 +5,6 @@
 #include "fns.h"
 #include "io.h"
 
-
-
 /*
  * D1 SOC SPECIFIC - register offsets, the key value, the timeout
  * encoding table, and both base addresses below are Allwinner D1

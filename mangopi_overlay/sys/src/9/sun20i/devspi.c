@@ -1,5 +1,5 @@
 /*
- * D1 SPI1 as #H master bus "spi11": header pins 24 CS0 (PD10), 23 CLK (PD11),
+ * D1 SPI1 master as #H: header pins 24 CS0 (PD10), 23 CLK (PD11),
  * 19 MOSI (PD12), 21 MISO (PD13).  Polled, byte mode, at most 64
  * bytes per transfer.
  *
@@ -255,7 +255,7 @@ spiread(Chan *c, void *a, long n, vlong off)
 		return r;
 	}
 	error(Egreg);
-	return 0;
+	// return 0;	// no return from error
 }
 
 static long
@@ -299,7 +299,7 @@ spiwrite(Chan *c, void *a, long n, vlong)
 		return n;
 	}
 	error(Ebadusefd);
-	return 0;
+	// return 0;	// no return from error
 }
 
 Dev spidevtab = {

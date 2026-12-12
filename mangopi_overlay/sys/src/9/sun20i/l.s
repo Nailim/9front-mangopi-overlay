@@ -346,10 +346,6 @@ TEXT getcallerpc(SB), $0
     RET
 
 
-TEXT dummy(SB), $0
-    RET                 // empty function - cheap busy-wait
-
-
 TEXT satpset(SB), $0
     MOVW R8, CSR(CSR_SATP)
     SFENCEVMA			// the fence is part of the contract - callers can't forget it

@@ -8,7 +8,6 @@
 #include	"../port/usb.h"
 #include	"usbehci.h"
 
-
 enum {
 	Pmu1		= PHYSEHCI1 + 0x800,	/* USB1 PHY "pmu" registers */
 	Pmucfg		= 0x000/4,		/* passby / AHB burst control */
@@ -92,7 +91,6 @@ ehcireset(Ctlr *ctlr)
 	dprint("usbehci: %d frames\n", ctlr->nframes);
 	iunlock(ctlr);
 }
-
 
 static void
 setdebug(Hci*, int d)
