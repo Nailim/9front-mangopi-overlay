@@ -250,3 +250,10 @@ reboot(void*, void *code, ulong size)
 	wdogfeed();			/* the new kernel gets the full window */
 	rebootjump(code, size);
 }
+
+/* ether and other port drivers probe ISA config lines */
+int
+isaconfig(char*, int, ISAConf*)
+{
+	return 0;	/* there is no ISA bus here */
+}

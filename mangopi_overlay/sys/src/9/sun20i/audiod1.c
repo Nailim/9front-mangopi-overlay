@@ -336,7 +336,6 @@ d1probe(Audio *adev)
 	adev->status = d1status;
 	adev->volread = d1volread;
 	adev->volwrite = d1volwrite;
-	print("#A%d: d1 i2s2 hdmi\n", adev->ctlrno);
 	return 0;
 }
 

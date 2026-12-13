@@ -108,6 +108,8 @@ shutdown(Hci *hp)
 	ctlr = hp->aux;
 	ilock(ctlr);
 	opio = ctlr->opio;
+	opio->intr = 0;			/* no interrupts during reboot */
+	ehcirun(ctlr, 0);		/* HCRESET only when halted (EHCI 2.3.1) */
 	opio->cmd |= Chcreset;
 	coherence();
 	for(i = 0; i < 100; i++){
@@ -117,6 +119,7 @@ shutdown(Hci *hp)
 	}
 	if(i == 100)
 		print("usbehci: reset timed out\n");
+	opio->frbase = 0;
 	iunlock(ctlr);
 }
 

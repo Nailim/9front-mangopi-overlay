@@ -64,6 +64,20 @@ cyclefreqinit(void)
 	m->cpumhz = (m->cyclefreq + 500000) / 1000000;
 }
 
+uvlong
+fastticks(uvlong* hz)
+{
+    if(hz != nil)
+		*hz = TIMEBASEFREQ;
+	return rdtime();
+}
+
+/* 24 MHz timebase: 24 ticks per µs. Truncates like the other ports (~71 min wrap). */
+ulong
+µs(void)
+{
+	return fastticks(nil) / (TIMEBASEFREQ/1000000);
+}
 
 void
 timer0init(ulong ticks)

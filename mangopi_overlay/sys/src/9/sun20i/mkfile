@@ -55,7 +55,6 @@ OBJ=\
 	bootargs.$O\
 	rebootcmd.$O\
 	archsun20i.$O\
-	stub.$O\
 	$CONF.root.$O\
 	$CONF.rootc.$O\
 	$DEVS\

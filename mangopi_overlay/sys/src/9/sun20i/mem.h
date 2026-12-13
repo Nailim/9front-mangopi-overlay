@@ -52,7 +52,7 @@
 #define	CACHELINE	64		        /* C906 D-cache line */
 
 /*
- * Set by SBI, make it work now, scale later
+ * Clock tick: HZ 100, from the 24 MHz timer
  */
 #define	HZ		    100			    /* clock frequency */
 #define	MS2HZ		(1000/HZ)		/* millisec per clock tick */

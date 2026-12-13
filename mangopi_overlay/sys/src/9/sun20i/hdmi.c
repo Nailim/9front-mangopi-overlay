@@ -501,6 +501,7 @@ ddcearly(void)
 	ddcinit();
 }
 
+static int ddcwhy[3];	/* byte index, status, polls: of the last failure */
 static int
 ddcread(int addr, uchar *buf, int n)
 {
@@ -518,8 +519,12 @@ ddcread(int addr, uchar *buf, int n)
 			microdelay(10);
 		}
 		cw(IhI2cmStat0, I2cmDone|I2cmError);
-		if(t == 1000 || (s & I2cmError))
+		if(t == 1000 || (s & I2cmError)){
+			ddcwhy[0] = i;
+			ddcwhy[1] = s;
+			ddcwhy[2] = t;
 			return -1;
+		}
 		buf[i] = hcore[I2cmDatai];
 	}
 	return 0;
@@ -550,7 +555,7 @@ edidprobe(void)
 	// int hb, vb;
 
 	if(ddcread(0, edid, sizeof edid) < 0){
-		print("hdmi: edid read failed\n");
+		print("hdmi: no edid (sink off?), using %s\n", mode->name);
 		return nil;
 	}
 	sum = 0;
@@ -568,9 +573,6 @@ edidprobe(void)
 	// hb = d[3] | (d[4]&0x0f)<<8;
 	va = d[5] | (d[7]&0xf0)<<4;
 	// vb = d[6] | (d[7]&0x0f)<<8;
-
-	print("hdmi: edid %dx%d %d kHz%s\n", ha, va, clk,
-		(d[17]&0x80) ? " interlaced" : "");
 
 	if((m = findmode(ha, va, clk)) == nil)
 		print("hdmi: edid mode not in table\n");

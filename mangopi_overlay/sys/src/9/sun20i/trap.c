@@ -4,6 +4,7 @@
 
 #include "u.h"
 #include "../port/lib.h"
+#include "../port/error.h"
 #include "mem.h"
 #include "dat.h"
 #include "fns.h"
@@ -327,4 +328,85 @@ noted(Ureg *ureg, Ureg *nureg, int arg0)
 		break;
 	}
 	return 0;
+}
+
+extern uchar stack[16384];	/* boot kernel stack, defined in l.s */
+
+void
+callwithureg(void (*f)(Ureg*))
+{
+	Ureg u;
+
+	memset(&u, 0, sizeof u);
+	u.pc = getcallerpc(&f);
+	u.sp = (uintptr)&f - 8;		/* caller's sp: &f is its first-argument slot, sp+8 */
+	f(&u);
+}
+
+static void
+dumpstackwithureg(Ureg *ureg)
+{
+	uintptr v, estack, sp;
+	char *s;
+	int i;
+
+	if((s = getconf("*nodumpstack")) != nil && strcmp(s, "0") != 0){
+		iprint("dumpstack disabled\n");
+		return;
+	}
+	iprint("ktrace /kernel/path %#p %#p %#p # pc, sp, link\n",
+		ureg->pc, ureg->sp, ureg->r1);
+
+	sp = ureg->sp;
+	if(up != nil && sp >= (uintptr)up - KSTACK && sp < (uintptr)up)
+		estack = (uintptr)up;
+	else if(sp >= (uintptr)stack && sp < (uintptr)stack + sizeof stack)
+		estack = (uintptr)stack + sizeof stack;
+	else{
+		iprint("sp %#p outside known kernel stacks\n", sp);
+		return;
+	}
+
+	i = 0;
+	for(sp &= ~7; sp < estack; sp += sizeof(uintptr)){
+		v = *(uintptr*)sp;
+		if(KTZERO < v && v < (uintptr)etext && (v & 1) == 0){
+			iprint("%#p=%#p ", sp, v);
+			if(++i == 3){
+				i = 0;
+				iprint("\n");
+			}
+		}
+	}
+	if(i)
+		iprint("\n");
+}
+
+void
+dumpstack(void)
+{
+	callwithureg(dumpstackwithureg);
+}
+
+void
+evenaddr(uintptr addr)
+{
+    if(addr & 3){
+		postnote(up, 1, "sys: odd address", NDebug);
+		error(Ebadarg);
+	}
+}
+
+void
+procfork(Proc*)
+{
+    /* no arch-specific per-process state to copy at fork  */
+}
+
+void
+kprocchild(Proc *p, void (*entry)(void))
+{
+    p->sched.pc = (uintptr)entry;
+	p->sched.sp = (uintptr)p - 16;		/* 16 clear bytes: a callee may spill its first arg to sp+8 */
+	*(void**)p->sched.sp = kprocchild;	/* fake saved pc, for getcallerpc */
 }
