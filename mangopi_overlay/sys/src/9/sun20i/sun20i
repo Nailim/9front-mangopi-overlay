@@ -11,6 +11,7 @@ dev
 	swap
 	tls
 	cap
+	rtc
 	segment
 	uart
 	gpio
