@@ -1,7 +1,12 @@
 #!/bin/sh
-# make-card.sh DEV   -  DESTROYS everything on DEV.
+# make-card.sh [-m] DEV   -  DESTROYS everything on DEV.
+# p1: 128 MiB FAT (9FAT); p2: type 0x39.
+# default: p2 takes the rest of the card (system install)
+# -m:      p2 is 3.4 GiB (minimal development card)
 set -eu
-dev=${1:?usage: make-card.sh /dev/sdX}
+p2size=
+if [ "${1:-}" = -m ]; then p2size="size=7061504, "; shift; fi
+dev=${1:?usage: make-card.sh [-m] /dev/sdX}
 here=$(cd "$(dirname "$0")" && pwd)
 uboot=$here/../../u-boot-bin/u-boot-sunxi-with-spl.bin
 name=$(basename "$dev")
@@ -24,7 +29,7 @@ cat "$uboot" | sudo dd of="$dev" bs=1024 seek=8 iflag=fullblock conv=fsync
 sudo sfdisk "$dev" <<EOF
 label: dos
 start=16384, size=262144, type=c
-start=278528, size=7061504, type=39
+start=278528, ${p2size}type=39
 EOF
 case $dev in *[0-9]) p=p ;; *) p= ;; esac
 sudo mkfs.vfat -F 32 -n 9FAT "${dev}${p}1"

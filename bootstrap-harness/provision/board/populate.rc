@@ -10,6 +10,13 @@ if(! test -e /srv/hjfs)
 	if(! hjfs -f /dev/sdM0/fs)
 		fatal hjfs failed
 mount -c /srv/hjfs /n/fs || fatal mount /n/fs failed
-disk/mkfs -s /n/vm -d /n/fs /n/vm/root.proto
+# hjfs must know the real users before mkfs sets owners, or everything stays adm
+cp /n/vm/adm/users /n/fs/adm/users || fatal copying /adm/users failed
+echo users >>/srv/hjfs.cmd
+# mkfs sets owners; hjfs refuses owner changes unless allow is on
+echo allow >>/srv/hjfs.cmd
+sleep 1
+disk/mkfs -U -p -s /n/vm -d /n/fs /n/vm/root.proto
+echo disallow >>/srv/hjfs.cmd
 echo sync >>/srv/hjfs.cmd
 echo populate: done. Wait a few seconds for the sync, then power-cycle.

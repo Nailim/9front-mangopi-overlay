@@ -11,4 +11,9 @@ cp "$k" "$f/9sun20i"
 cp "$root/u-boot-cmd/boot/boot.scr" "$f/boot/boot.scr"
 cp "$root/plan9-config/plan9.ini" "$f/plan9.ini"
 ls -lR "$f"
-if [ $# -ge 1 ]; then cp -r "$f"/. "$1"/ && sync; fi
+if [ $# -ge 1 ]; then
+	mkdir -p "$1/boot"
+	cp "$f/9sun20i" "$f/plan9.ini" "$1"/
+	cp "$f/boot/boot.scr" "$1/boot"/
+	sync
+fi

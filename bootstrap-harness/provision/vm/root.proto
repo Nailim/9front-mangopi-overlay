@@ -1,5 +1,5 @@
 # root of the card's fs; sources are paths in the export tree
-adm
+adm d775 glenda glenda
 	timezone
 		*
 	users
@@ -33,10 +33,17 @@ proc
 srv
 dev
 env
-tmp
+tmp d777 glenda glenda
 # existing dir as source: mkfs creates glenda's home empty
 usr
 	glenda d775 glenda glenda /tmp
 sys
 	lib
 		+
+	log d775 sys sys /tmp
+		auth 666 sys sys /empty
+		cron 666 sys sys /empty
+		timesync 666 sys sys /empty
+		www 666 sys sys /empty
+cron d775 glenda glenda /tmp
+	sys d775 sys sys /tmp

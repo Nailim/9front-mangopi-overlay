@@ -44,65 +44,120 @@ remount (or `ls build/kernel` on the host to refresh), and retry.
 run `sh host/<script>` as yourself, the scripts call `sudo` for the card.
 
 
-# Instalation steps
+# Installation steps
 
-Steps denote step number, where and what the step needs to execute: 
+Verified from a blank card 2026-12-20. `<vm-ip>` is the host's LAN address (QEMU forward), `<board-ip>` the board's.
 
-    0. VM: go to `bootstrap-harness/provision` sub-folder of the project
-    1. VM: `vm/build-kernel.rc`  -> `build/kernel/` (kernel + MANIFEST)
-    2. VM: `vm/root-export.rc` (leave running, press DEL key to stop)
-    3. HOST: `host/make-card.sh /dev/sdX`  (ERASES the card)
-    4. HOST: mount the FAT partition, `host/stage-fat.sh /mnt/card`, unmount
-    5. BOARD: boot, at the prompt type `!rc`, then check the network:
+### 1. VM: build the kernel
 
-        cat /net/ipifc/*/status
+    # from bootstrap-harness/provision
 
-        Expect two interfaces: loopback (`device /dev/null`, `127.0.0.1`) and the USB Ethernet (`device /net/etherU...`, an address like `192.168.0.x`). The hook (`sun20i.rc`) configures both at boot, after `nusbrc`.
+	vm/build-kernel.rc
 
-        If the Ethernet is missing (hub plugged in late, or enumeration was still running), bring it up by hand:
+### 2. VM: serve the root image (leave running, Del stops it)
 
-        nusbrc
-        ls /net                              # note the etherU... name
-        ip/ipconfig ether /net/etherU<id>    # DHCP
-        cat /net/ipifc/*/status
-    6. BOARD:
-        srv -n tcp!<vm-ip>!7777 vm
-        mount -n /srv/vm /n/vm
-        rc /n/vm/board/format.rc       # type yes to confirm
-        rc /n/vm/board/populate.rc     # ~10 minutes
-    7. BOARD:
-        power-cycle
-        Optionally:
-            At the prompt enter !rc
-            Then run `testall` (11/11) and `negall`
-            Press CTRL+D to exit console.
-        At the prompt press Enter
-        Set up auth:
-            authid: glenda;
-            authdom: mangopi;
-            secstore key: leave empty;
-            password: choose one;
-            enable legacy p9sk1: no;
-        Then set up user:
-            rc /sys/lib/newuser
-    8. BOARD:   
-        power-cycle
-        At the prompt press Enter 
-        At `user[glenda]:` press Enter
-    9. BOARD:
-        Set up remove conectivity:
-            ps | grep -e keyfs -e listen # keyfs must be there
-            auth/changeuser glenda
-                password: choose the same as before
-                assign new Inferno/POP secret: n
-                assign new Inferno/POP secret: never
-                ...: leave blank
-    10. REMOTE
-        Connect from host (Linux):
-            drawterm -h <board_ip> -a <board_ip> -u glenda
-        Connect from vm (plan9):
-            echo 'key proto=dp9ik dom=mangopi user=glenda !password=<the password>' >/mnt/factotum/ctl
-            rcpu -h <board_ip> -u glenda
+    # from bootstrap-harness/provision
 
+	vm/root-export.rc
 
-Expect some warnings untill everything is in place!
+### 3. HOST: make the card (erases it)
+
+	# from bootstrap-harness/provision
+
+	sh host/make-card.sh [DEV]
+    # sudo umount /dev/sdb1
+    # sh host/make-card.sh /dev/sdb
+
+### 4. HOST: copy kernel and plan9.ini to the FAT partition
+
+	# from bootstrap-harness/provision
+
+	mkdir -p /tmp/9fat
+
+	sudo mount -o uid=$(id -u),gid=$(id -g) [DEV] /tmp/9fat
+    # sudo mount -o uid=$(id -u),gid=$(id -g) /dev/sdb1 /tmp/9fat
+
+	sh host/stage-fat.sh /tmp/9fat
+	sudo umount /tmp/9fat
+
+### 5. BOARD: boot to the boot prompt, enter the shell, check the network
+
+	!rc
+	cat /net/ipifc/*/status
+
+A LAN address (192.168.0.x) must be listed.
+
+### 6. BOARD: mount the VM
+
+	srv -n tcp!<vm-ip>!7777 vm
+    # srv -n tcp!192.168.0.39!7777 vm
+        
+	mount -n /srv/vm /n/vm
+	ls /n/vm/board
+
+The list must include `cpurc.local`; if not, restart `vm/root-export.rc` (step 2).
+
+### 7. BOARD: format the card (type yes)
+
+	rc /n/vm/board/format.rc
+
+### 8. BOARD: copy the root image (15-20 minutes, silent until done)
+
+	rc /n/vm/board/populate.rc
+
+Wait for `populate: done` and `hjfs: sync`.
+
+### 9. BOARD: write the machine key
+
+	/n/vm/riscv64/bin/auth/wrkey
+
+Answers: authid `glenda`, authdom `mangopi`, secstore key empty, a password (remember it), legacy p9sk1 `no`. The authid becomes the hostowner at the next boot: if it is not exactly `glenda`, the boot fails with `no such user`.
+The `bad nvram des key`, `bad authentication id` and `bad authentication domain` lines before the prompts are normal on a blank card.
+
+### 10. BOARD: check the owners
+
+	ls -ld /n/fs/adm /n/fs/tmp /n/fs/cron /n/fs/usr/glenda /n/fs/sys/log
+	ls /n/fs/adm
+	echo sync >>/srv/hjfs.cmd
+
+`adm` and `usr/glenda` owned by `glenda`; `/n/fs/adm` must not list `keys`.
+
+### 11. BOARD: power-cycle, Enter at the boot prompt, make the user
+
+	service=con rc /sys/lib/newuser </dev/null
+
+`service=con` keeps the profile from starting rio on the display.
+
+### 12. BOARD: set the password for remote login
+
+	auth/changeuser glenda
+	dd -if /adm/keys -bs 8 -count 1
+
+Same password as step 9, `n` for Inferno/POP, Enter for the rest. The `dd` must print `AES KEYS`.
+
+### 13. BOARD: unattended boot (keeps plan9.rescue.ini as the way back)
+
+	dossrv
+	mount -c /srv/dos /n/dos /dev/sdM0/dos
+	cp /n/dos/plan9.ini /n/dos/plan9.rescue.ini
+	echo 'nobootprompt=local!/dev/sdM0/fs' >>/n/dos/plan9.ini
+	unmount /n/dos
+	echo sync >>/srv/hjfs.cmd
+
+Wait for `hjfs: sync`, then power-cycle. It boots to `%` with no questions.
+
+### 14. BOARD: check the clock
+
+	date
+	ps | grep timesync
+
+`date` is right, one `timesync`.
+
+### 15. HOST: log in remotely
+
+	drawterm -h <board-ip> -a <board-ip> -u glenda
+    # drawterm -h 192.168.0.29 -a 192.168.0.29 -u glenda
+
+To get rio on the display, delete `norio=1` from `plan9.ini`.
+
+Rescue: card in a PC, copy `plan9.rescue.ini` over `plan9.ini`.

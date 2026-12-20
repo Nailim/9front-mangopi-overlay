@@ -77,6 +77,8 @@ $p$CONF:D:	$OBJ $CONF.$O $LIB
 	$LD $DFLAGS -H 2 -T $KTZERO -E _start -l -o $target $prereq
 
 <../boot/bootmkfile
+# regression tests in the boot image only when asked: TESTS=1 mk
+BOOTFSPROTOS=$BOOTFSPROTOS `{if(~ $TESTS 1) echo $CONF.tests.proto}
 <../port/portmkfile
 <|../port/mkbootrules $CONF
 

@@ -1,0 +1,22 @@
+# MangoPi cpurc.local: replaces the VM's copy ("interject and start a terminal").
+#
+# Time: termrc starts `aux/timesync -rLa1000000` (rtc source, rtc in LOCAL time).
+# Our fake rtc holds GMT, so -L shifts the clock by the zone offset (one hour),
+# and cpurc then skips its NTP timesync because one is already running.
+# Start the NTP one first; termrc and cpurc both skip theirs when one runs.
+if(! test -e /net/cs)
+	ndb/cs
+if(! test -e /net/dns)
+	ndb/dns -r
+if(~ $#ntp 0)
+	ntp=pool.ntp.org
+aux/timesync -n $ntp
+
+# Interject and start a terminal
+termrc
+# norio=1 (plan9.ini): run the profile's service=con branch, no rio on the display
+@{
+	if(~ $norio 1)
+		service=con
+	. /usr/$user/lib/profile
+} &

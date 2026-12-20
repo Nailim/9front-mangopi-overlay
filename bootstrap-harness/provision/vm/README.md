@@ -6,7 +6,7 @@ Execute on 9front.
 
     build-kernel.rc
 
-Fresh tests + clean kernel build -> ../build/kernel/ with MANIFEST (date, overlay commit, sha1s of kernel, libc.a, jc, jl) and SHA1SUM. Needs the overlay bound (bind.rc).
+Fresh tests + clean kernel build with the tests in the boot image (TESTS=1) -> ../build/kernel/9sun20i. Needs the overlay bound (bind.rc).
 
 
 ## root-export.rc

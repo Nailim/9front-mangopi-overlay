@@ -11,7 +11,7 @@ if(~ $#d 0)
 	d=.
 here=`{cd $d && pwd}
 for(f in /adm/users /sys/lib/newuser /lib/namespace /lib/units /lib/ndb/local \
-		/lib/ndb/common /$arch/init /$arch/bin/rc $here/root.proto $here/../board/populate.rc)
+		/lib/ndb/common /$arch/init /$arch/bin/rc /rc/bin/cpurc.local $here/root.proto $here/../board/populate.rc $here/../board/cpurc.local)
 	if(! test -e $f){
 		echo root-export: missing $f >[1=2]
 		exit missing
@@ -21,7 +21,7 @@ e=/tmp/rootexp
 rm -rf $e
 mkdir -p $e/adm/timezone $e/rc $e/$arch $e/sys/lib $e/lib $e/board
 mkdir -p $e/mnt $e/fd $e/n $e/net $e/proc $e/srv $e/dev $e/env $e/tmp $e/usr
-touch $e/adm/users $e/root.proto
+touch $e/adm/users $e/root.proto $e/empty
 bind /adm/timezone $e/adm/timezone
 bind /adm/users $e/adm/users
 bind /lib $e/lib
@@ -33,5 +33,6 @@ bind /lib/font/bit/vga/unicode.font $e/lib/font/bit/vga/unicode.font
 bind $here/root.proto $e/root.proto
 bind $here/../board $e/board
 bind $here/../board/ndb.local $e/lib/ndb/local
+bind $here/../board/cpurc.local $e/rc/bin/cpurc.local
 echo root-export: serving $arch on tcp!*!$port, Del to stop >[1=2]
 exec aux/listen1 -tv tcp!*!$port /bin/exportfs -R -r $e

@@ -8,7 +8,8 @@ Build (on the VM, in this directory):
 			changing a generator, then review the diff
 	mk clean
 
-Then rebuild the kernel (stage/ is packed by sun20i.bootfs.proto) and, on
+Then rebuild the kernel with the tests in its boot image (TESTS=1 mk; a plain mk
+leaves them out) and, on
 the board:
 
 	testall [area ...]	areas: cc k lc

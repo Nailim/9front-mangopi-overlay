@@ -13,7 +13,7 @@ fn fatal {
 test -d $kdir || fatal $kdir missing: bind the overlay first
 if(! @{cd $kdir/test && mk tests})
 	fatal tests failed
-if(! @{cd $kdir && mk clean && mk})
+if(! @{cd $kdir && mk clean && TESTS=1 mk})
 	fatal kernel build failed
 mkdir -p $out
 cp $kdir/9sun20i $out/9sun20i

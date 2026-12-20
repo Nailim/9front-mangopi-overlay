@@ -1,0 +1,6 @@
+rc
+	bin
+		testall 555 sys sys ./test/stage/rc/bin/testall
+		negall 555 sys sys ./test/stage/rc/bin/negall
+	test d775 sys sys ./test/stage/rc/test
+		+ - - - ./test/stage/rc/test

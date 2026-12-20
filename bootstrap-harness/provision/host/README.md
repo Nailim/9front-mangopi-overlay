@@ -8,13 +8,19 @@ Execute on linux.
 
     make-card.sh DEV
 
+    # sh host/make-card.sh /dev/sdb
+
 Sets up u-boot + partition table + FAT32 (3.5 GiB layout). Refuses non-removable devices unless FORCE=1; you retype DEV.
 
 ## stage-fat.sh
 
     stage-fat.sh [DIR]
+    
+    # sudo mount -o uid=$(id -u),gid=$(id -g) /dev/sdb1 /tmp/9fat
+    # sh host/stage-fat.sh /tmp/9fat
+    # sudo umount /tmp/9fat
 
-Checks build/kernel against its SHA1SUM, builds boot.scr, gathers kernel + boot.scr + plan9.ini in build/fat, copies to DIR.
+Requires build/kernel/9sun20i, gathers kernel + boot.scr + plan9.ini in build/fat, copies to DIR.
 
 
 ## Notes
