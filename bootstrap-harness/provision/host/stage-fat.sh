@@ -3,7 +3,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$here/../..
-f=$here/../build/fat
+f=${TMPDIR:-/tmp}/9fat-stage
 rm -rf "$f"; mkdir -p "$f/boot"
 k=$here/../build/kernel/9sun20i
 [ -f "$k" ] || { echo "missing $k: mount the overlay from the VM and run vm/build-kernel.rc first" >&2; exit 1; }

@@ -1,4 +1,7 @@
 # root of the card's fs; sources are paths in the export tree
+acme
+	+
+cfg
 adm d775 glenda glenda
 	timezone
 		*
@@ -9,23 +12,14 @@ lib
 rc
 	+
 $cputype
+	mkfile
 	init
 	bin
-		*
-		auth
-			*
-		aux
-			*
-		disk
-			*
-		ip
-			*
-		ndb
-			*
-		nusb
-			*
+		+
 	lib
-		*
+		+
+	include
+		+
 mnt
 n
 net
@@ -33,12 +27,25 @@ proc
 srv
 dev
 env
+mail
+shr
+net.alt
 tmp d777 glenda glenda
 # existing dir as source: mkfs creates glenda's home empty
 usr
 	glenda d775 glenda glenda /tmp
 sys
+	doc
+		+
+	games
+		+
+	include
+		+
+	src
+		+
 	lib
+		+
+	man
 		+
 	log d775 sys sys /tmp
 		auth 666 sys sys /empty

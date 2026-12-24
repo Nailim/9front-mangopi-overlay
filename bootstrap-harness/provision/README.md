@@ -101,7 +101,7 @@ The list must include `cpurc.local`; if not, restart `vm/root-export.rc` (step 2
 
 	rc /n/vm/board/format.rc
 
-### 8. BOARD: copy the root image (15-20 minutes, silent until done)
+### 8. BOARD: copy the root image (over an hour, silent until done)
 
 	rc /n/vm/board/populate.rc
 
@@ -159,5 +159,17 @@ Wait for `hjfs: sync`, then power-cycle. It boots to `%` with no questions.
     # drawterm -h 192.168.0.29 -a 192.168.0.29 -u glenda
 
 To get rio on the display, delete `norio=1` from `plan9.ini`.
+
+### 16. BOARD: check the toolchain
+
+	cd /tmp
+	echo '#include <u.h>' >hello.c
+	echo '#include <libc.h>' >>hello.c
+	echo 'void main(void){ print("hello\n"); exits(0); }' >>hello.c
+	jc hello.c
+	jl -o hello hello.j
+	./hello
+
+It must print `hello`. This proves the compiler, linker, headers and libraries are on the board. `git/clone` is checked with the first repository.
 
 Rescue: card in a PC, copy `plan9.rescue.ini` over `plan9.ini`.

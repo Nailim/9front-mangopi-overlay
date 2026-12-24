@@ -20,7 +20,7 @@ Sets up u-boot + partition table + FAT32 (3.5 GiB layout). Refuses non-removable
     # sh host/stage-fat.sh /tmp/9fat
     # sudo umount /tmp/9fat
 
-Requires build/kernel/9sun20i, gathers kernel + boot.scr + plan9.ini in build/fat, copies to DIR.
+Requires build/kernel/9sun20i, gathers kernel + boot.scr + plan9.ini in /tmp/9fat-stage, copies to DIR.
 
 
 ## Notes
