@@ -72,7 +72,7 @@ ehcireset(Ctlr *ctlr)
 	if(i == 100)
 		print("usbehci: controller reset timed out\n");
 
-	opio->cmd = (opio->cmd & ~Citcmask) | Citc8;
+	opio->cmd = (opio->cmd & ~Citcmask) | Citc1;
 	coherence();
 
 	switch(opio->cmd & Cflsmask){
