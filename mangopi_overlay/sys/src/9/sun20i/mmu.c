@@ -121,29 +121,6 @@ mapblock(uintptr va, uintptr pa, uintptr size, uintptr attr)
  * hold kernel text with 4KB pages: [start, end) read/execute, the rest
  * of those blocks stays read/write.
  */
-// static void
-// maptextrx(uintptr start, uintptr end)
-// {
-// 	uintptr va, a, pa, *l1, *l0, pte;
-// 	int i, x1;
-
-// 	for(va = start & ~(PGLSZ(1)-1); va < end; va += PGLSZ(1)){
-// 		l1 = (uintptr*)PTEPA(root[PTLX(va, 2)]);
-// 		x1 = PTLX(va, 1);
-// 		pte = l1[x1];
-// 		pa = PTEPA(pte);
-// 		a = pte & ~PTEPPNMASK;
-// 		l0 = newtable();
-// 		for(i = 0; i < 512; i++){
-// 			if(va + i*BY2PG >= start && va + i*BY2PG < end)
-// 				l0[i] = PAPTE(pa + i*BY2PG) | a | PTEEXEC;
-// 				// l0[i] = PAPTE(pa + i*BY2PG) | (a & ~PTEWRITE) | PTEEXEC;
-// 			else
-// 				l0[i] = PAPTE(pa + i*BY2PG) | a;
-// 		}
-// 		l1[x1] = PAPTE((uintptr)l0) | PTEPTR;
-// 	}
-// }
 static void
 maptextrx(uintptr start, uintptr end)
 {

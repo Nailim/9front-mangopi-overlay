@@ -2,7 +2,7 @@
  * The D1 board has no battery-backed RTC.
  * Fake a crude one: a seconds counter seeded from the kernel
  * build time (kerndate) and advanced once a second.
- * Modelled on a Raspberry Pi port's devfakertc.c (plan9.io contrib).
+ * Modelled on the fake RTC in blstuart's Raspberry Pi port (plan9.io contrib).
  * Not kept across reboots, bootrc reads #r/rtc into /dev/time.
  */
 #include	"u.h"

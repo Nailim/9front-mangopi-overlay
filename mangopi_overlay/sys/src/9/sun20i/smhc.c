@@ -150,6 +150,51 @@ smhcinquiry(SDio*, char *inquiry, int inqlen)
 	return snprint(inquiry, inqlen, "Allwinner SMHC");
 }
 
+/*
+ * Unwedge the controller: After a failed transfer, stop the card,
+ * reset the controller, restore clock and bus width.
+ */
+static void
+smhcrecover(int stop)
+{
+	u32int clk, width, samp;
+	ulong now;
+
+	clk = regs[Clkcr];
+	width = regs[Width];
+	samp = regs[Sampdl];
+
+	regs[Gctrl] |= Fiforeset;
+	if(stop){
+		regs[Rint] = ~0;
+		regs[Arg] = 0;
+		coherence();
+		regs[Cmd] = Cmdstart|Respexpire|Chkrespcrc|12;
+		coherence();
+		for(now = m->ticks; (regs[Rint] & (Commanddone|Interr)) == 0; )
+			if((long)(m->ticks - now) > HZ/4)
+				break;
+		for(now = m->ticks; regs[Status] & Carddatabusy; )
+			if((long)(m->ticks - now) > 2*HZ)
+				break;
+	}
+
+	regs[Gctrl] = Ctrlreset;
+	coherence();
+	for(now = m->ticks; regs[Gctrl] & Ctrlreset; )
+		if((long)(m->ticks - now) > HZ/10)
+			break;
+	regs[Gctrl] = Accessbyahb;
+	regs[Imask] = 0;
+	regs[Timeout] = ~0;
+	regs[Width] = width;
+	regs[Sampdl] = samp;
+	regs[Clkcr] = clk;
+	coherence();
+	updateclk();
+	regs[Rint] = ~0;
+}
+
 static int
 smhccmd(SDio*, SDiocmd *cmd, u32int arg, u32int *resp)
 {
@@ -191,6 +236,7 @@ smhccmd(SDio*, SDiocmd *cmd, u32int arg, u32int *resp)
 	for(now = m->ticks; regs[Status] & Carddatabusy; ){
 		if((long)(m->ticks - now) > 5*HZ){
 			print("smhc: %s card busy, status %ux\n", cmd->name, regs[Status]);
+			smhcrecover(1);
 			error(Eio);
 		}
 	}
@@ -208,12 +254,14 @@ smhccmd(SDio*, SDiocmd *cmd, u32int arg, u32int *resp)
 		if((long)(m->ticks - now) > HZ){
 			print("smhc: %s timeout rint %ux status %ux\n",
 				cmd->name, i, regs[Status]);
+			smhcrecover(cmd->data != 0);
 			error(Eio);
 		}
 	}
 	if(i & Interr){
 		print("smhc: %s error rint %ux status %ux\n",
 			cmd->name, i, regs[Status]);
+		smhcrecover(cmd->data != 0);
 		error(Eio);
 	}
 
@@ -233,19 +281,35 @@ smhccmd(SDio*, SDiocmd *cmd, u32int arg, u32int *resp)
 	}
 	if(cmd->busy)
 		for(now = m->ticks; regs[Status] & Carddatabusy; )
-			if((long)(m->ticks - now) > 3*HZ)
+			if((long)(m->ticks - now) > 3*HZ){
+				print("smhc: %s busy timeout status %ux\n",
+					cmd->name, regs[Status]);
+				smhcrecover(1);
 				error(Eio);
+			}
 	return 0;
 }
 
 static void
 smhciosetup(SDio*, int, void *buf, int bsize, int bcount)
 {
-	if((uintptr)buf & 3)
+	if((uintptr)buf & 3){
+		print("smhc: unaligned buffer %p\n", buf);
 		error(Eio);		/* controller needs word alignment */
+	}
 	regs[Blksz] = bsize;
 	regs[Bytecnt] = bsize * bcount;
 	coherence();
+}
+
+/* does not return */
+static void
+smhcioerr(int write, char *why)
+{
+	print("smhc: %s %s rint %ux status %ux\n",
+		write? "write": "read", why, regs[Rint], regs[Status]);
+	smhcrecover(1);
+	error(Eio);
 }
 
 static void
@@ -258,9 +322,9 @@ smhcio(SDio*, int write, uchar *buf, int len)
 	e = p + len/4;
 	for(now = m->ticks; p < e; ){
 		if((long)(m->ticks - now) > 5*HZ)
-			error(Eio);
+			smhcioerr(write, "fifo timeout");
 		if(regs[Rint] & Interr)
-			error(Eio);
+			smhcioerr(write, "fifo error");
 		if(write){
 			if((regs[Status] & Fifofull) == 0)
 				regs[Fifo] = *p++;
@@ -273,9 +337,9 @@ smhcio(SDio*, int write, uchar *buf, int len)
 		if(regs[Rint] & (Dataover|Autocmddone))
 			break;
 		if(regs[Rint] & Interr)
-			error(Eio);
+			smhcioerr(write, "data error");
 		if((long)(m->ticks - now) > 5*HZ)
-			error(Eio);
+			smhcioerr(write, "data timeout");
 	}
 }
 
