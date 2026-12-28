@@ -54,6 +54,26 @@ enum {
 };
 
 /*
+ * PLL_PERI(1X), computed rather than assumed:
+ *   4x = 24MHz * (N+1) / (M+1)	reg 0x020, N bits 15:8, M bit 1
+ *   2x = 4x / (P+1)		reg 0x020, P bits 18:16
+ *   1x = 2x / 2		fixed factor
+ */
+static ulong
+peri1xfreq(void)
+{
+	ulong *ccu, v;
+	int n, m, p;
+
+	ccu = KADDR(Ccu);
+	v = ccu[PllPeriCtl];
+	n = ((v >> 8) & 0xff) + 1;
+	m = ((v >> 1) & 1) + 1;
+	p = ((v >> 16) & 7) + 1;
+	return (24*1000*1000ULL * n) / m / p / 2;
+}
+
+/*
  * Change PLL_CPU fro default 408 MHz
  */
 void
@@ -91,26 +111,6 @@ cpuclockinit(int mhz)
 	ccu[RiscvClk] = ccu[RiscvClk] & ~Muxmask | MuxPllCpu<<Muxshift;
 	coherence();
 	microdelay(10);
-}
-
-/*
- * PLL_PERI(1X), computed rather than assumed:
- *   4x = 24MHz * (N+1) / (M+1)	reg 0x020, N bits 15:8, M bit 1
- *   2x = 4x / (P+1)		reg 0x020, P bits 18:16
- *   1x = 2x / 2		fixed factor
- */
-ulong
-peri1xfreq(void)
-{
-	ulong *ccu, v;
-	int n, m, p;
-
-	ccu = KADDR(Ccu);
-	v = ccu[PllPeriCtl];
-	n = ((v >> 8) & 0xff) + 1;
-	m = ((v >> 1) & 1) + 1;
-	p = ((v >> 16) & 7) + 1;
-	return (24*1000*1000ULL * n) / m / p / 2;
 }
 
 /*
