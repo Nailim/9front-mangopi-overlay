@@ -35,11 +35,16 @@ To keep things managable a few phases are planned:
 * phase 10: ~~more compiler work to get the whole system to compile - may need to to this sonner~~
 * phase 11: optimizations and additional work - e.g. interrupt driven DMA storage driver
 	* phase 11a: DMA used in the drivers
-	* phase 11b: ...
+	* phase 11b: bibs ond bobs
 
 ## requirements
 
 A 9front installation. Development done on ["GEFS SERVICE PACK 1"](https://9front.org/releases/2026/01/24/0/) release.
+
+A 9front installation. Development done on releases:
+
+	- ["GEFS SERVICE PACK 1"](https://9front.org/releases/2026/01/24/0/)
+	- ["HIS WAS SUPPOSED TO BE FUN"](https://9front.org/releases/2026/08/02/0/)
 
 A RiscV compiler for plan9. Development done with [9front-riscv-overlay](https://github.com/Nailim/9front-riscv-overlay)
 
