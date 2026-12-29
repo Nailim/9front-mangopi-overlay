@@ -5,11 +5,13 @@
 ramfs -m /tmp			# scratch for testall / negall
 echo 4096 >/env/profsize
 
-echo -n mangopi >/dev/sysname
+echo -n MangoPiOne >/dev/sysname
 
 ip/ipconfig loopback /dev/null 127.0.0.1
 
-# DHCP on any USB Ethernet adapter
-for(i in /net/etherU*)
-	if(test -d $i)
-		ip/ipconfig -r ether $i
+# DHCP only while the boot is interactive (install, rescue). With
+# nobootprompt the stock termrc/cpurc configure the network from ndb.
+if(~ $#nobootprompt 0)
+	for(i in /net/etherU*)
+		if(test -d $i)
+			ip/ipconfig -r ether $i
